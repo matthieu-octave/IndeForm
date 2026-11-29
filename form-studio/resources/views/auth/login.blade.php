@@ -1,8 +1,9 @@
 @extends('layouts.app')
 @section('title', 'Connexion')
 @section('content')
-<h1>Connexion</h1>
-<form class="panel form" method="post" action="{{ route('login') }}">
+<article class="panel form-panel">
+    <h1>Connexion</h1>
+<form class="form" method="post" action="{{ route('login') }}">
     @csrf
     <label>Adresse e-mail
         <input type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="username">
@@ -20,4 +21,5 @@
         @endif
     </div>
 </form>
+</article>
 @endsection

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "53b5d56b3b7e3cbac1713e68c8850f6c",
+    "content-hash": "caa0d19e8e111d0249d45ef1366d6abc",
     "packages": [
         {
             "name": "brick/math",
@@ -2132,6 +2132,40 @@
                 }
             ],
             "time": "2026-11-16T10:43:05+00:00"
+        },
+        {
+            "name": "mowd/indeform-ui",
+            "version": "1.0.0",
+            "dist": {
+                "type": "path",
+                "url": "../shared/indeform-ui",
+                "reference": "56d5e2d89d6f130c4702debcfa537605cd6cb2e8"
+            },
+            "require": {
+                "illuminate/support": "^12.0",
+                "illuminate/view": "^12.0",
+                "php": "^8.2"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Mowd\\IndeformUi\\IndeformUiServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Mowd\\IndeformUi\\": "src/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "Charte graphique commune de la suite Indé’Form : feuille de styles, en-tête, sélecteur de modules et pied de page.",
+            "transport-options": {
+                "relative": true
+            }
         },
         {
             "name": "nesbot/carbon",

@@ -1,8 +1,9 @@
 @extends('layouts.app')
 @section('title', 'Choisir mon mot de passe')
 @section('content')
-<h1>Bienvenue sur Indé’Form</h1>
-<form class="panel form" method="post" action="{{ route('invitation.store') }}">
+<article class="panel form-panel">
+    <h1>Bienvenue sur Indé’Form</h1>
+<form class="form" method="post" action="{{ route('invitation.store') }}">
     @csrf
     <input type="hidden" name="token" value="{{ $token }}">
     <p class="muted">Choisissez le mot de passe qui vous servira à vous connecter à tous les modules.</p>
@@ -19,4 +20,5 @@
     </label>
     <div class="actions"><button class="btn primary">Enregistrer et accéder à mon compte</button></div>
 </form>
+</article>
 @endsection

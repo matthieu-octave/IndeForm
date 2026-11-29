@@ -2,10 +2,10 @@ name: Form'Studio – tests
 
 on:
   pull_request:
-    paths: ['form-studio/**', '.github/workflows/form-studio-tests.yml']
+    paths: ['form-studio/**', 'shared/**', '.github/workflows/form-studio-tests.yml']
   push:
     branches: [main]
-    paths: ['form-studio/**', '.github/workflows/form-studio-tests.yml']
+    paths: ['form-studio/**', 'shared/**', '.github/workflows/form-studio-tests.yml']
 
 jobs:
   tests:

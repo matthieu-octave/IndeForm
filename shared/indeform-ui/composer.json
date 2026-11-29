@@ -1,0 +1,24 @@
+{
+    "name": "mowd/indeform-ui",
+    "description": "Charte graphique commune de la suite Indé’Form : feuille de styles, en-tête, sélecteur de modules et pied de page.",
+    "type": "library",
+    "license": "proprietary",
+    "version": "1.0.0",
+    "require": {
+        "php": "^8.2",
+        "illuminate/support": "^12.0",
+        "illuminate/view": "^12.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Mowd\\IndeformUi\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Mowd\\IndeformUi\\IndeformUiServiceProvider"
+            ]
+        }
+    }
+}

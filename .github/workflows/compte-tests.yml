@@ -2,10 +2,10 @@ name: Compte Indé'Form – tests
 
 on:
   pull_request:
-    paths: ['compte/**', '.github/workflows/compte-tests.yml']
+    paths: ['compte/**', 'shared/**', '.github/workflows/compte-tests.yml']
   push:
     branches: [main]
-    paths: ['compte/**', '.github/workflows/compte-tests.yml']
+    paths: ['compte/**', 'shared/**', '.github/workflows/compte-tests.yml']
 
 jobs:
   tests:
