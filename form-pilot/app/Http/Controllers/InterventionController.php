@@ -101,22 +101,31 @@ class InterventionController extends Controller
             'intervention_ids.*' => ['integer', Rule::exists('interventions', 'id')->where('user_id', $request->user()->id)],
         ]);
 
-        $validatedCount = Intervention::forUser($request->user()->id)
+        $candidates = Intervention::forUser($request->user()->id)->with('client')
             ->whereIn('id', $attributes['intervention_ids'])
             ->where('status', 'pending_validation')
             ->whereDoesntHave('invoiceLine')
             ->whereDoesntHave('calendarConflict', fn ($query) => $query->whereNull('resolved_at'))
+            ->get();
+        $complete = $candidates->filter(fn (Intervention $intervention) => $intervention->isComplete());
+        $incompleteCount = $candidates->count() - $complete->count();
+
+        $validatedCount = $complete->isEmpty() ? 0 : Intervention::forUser($request->user()->id)
+            ->whereIn('id', $complete->modelKeys())
+            ->where('status', 'pending_validation')
             ->update([
                 'status' => 'confirmed',
                 'updated_at' => now(),
             ]);
 
-        return redirect()->route('dashboard')->with(
-            'success',
-            $validatedCount === 1
-                ? 'L’intervention sélectionnée est confirmée.'
-                : "{$validatedCount} interventions sélectionnées sont confirmées.",
-        );
+        $message = $validatedCount === 1
+            ? 'L’intervention sélectionnée est confirmée.'
+            : "{$validatedCount} interventions sélectionnées sont confirmées.";
+        if ($incompleteCount) {
+            $message .= " {$incompleteCount} restent à compléter (groupe ou référence module manquant) : ouvrez-les pour les compléter.";
+        }
+
+        return redirect()->route('dashboard')->with($incompleteCount ? 'error' : 'success', $message);
     }
 
     public function edit(Intervention $intervention)

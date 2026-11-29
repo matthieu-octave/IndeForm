@@ -109,10 +109,17 @@
                 <div class="validation-list">
                     @foreach ($pendingInterventions as $intervention)
                         <label class="validation-row">
-                            <input type="checkbox" name="intervention_ids[]" value="{{ $intervention->id }}">
+                            @if ($intervention->isComplete())
+                                <input type="checkbox" name="intervention_ids[]" value="{{ $intervention->id }}">
+                            @else
+                                <input type="checkbox" disabled aria-label="À compléter avant validation">
+                            @endif
                             <span>
                                 <strong>{{ $intervention->scheduled_on->format('d/m/Y') }} · {{ substr($intervention->starts_at, 0, 5) }}–{{ substr($intervention->ends_at, 0, 5) }}</strong>
                                 <small>{{ $intervention->calendar_label }}</small>
+                                @unless ($intervention->isComplete())
+                                    <small class="invoiced-note">À compléter : {{ blank($intervention->group_name) ? 'groupe' : 'référence module' }} manquant · <a href="{{ route('interventions.edit', $intervention) }}">Compléter</a></small>
+                                @endunless
                             </span>
                         </label>
                     @endforeach

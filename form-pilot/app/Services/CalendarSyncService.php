@@ -207,7 +207,7 @@ class CalendarSyncService
                 }
 
                 if ($choice === 'calendar') {
-                    $item->fill($this->calendarDecision($event, $item->user_id));
+                    $item->fill($this->calendarDecision($event, $item));
                     $item->calendar_dirty_at = null;
                 } elseif ($item->calendar_owned && $event['cancelled'] && $item->status !== 'cancelled') {
                     // La prochaine publication crée un nouvel événement portant un autre identifiant.
@@ -243,7 +243,7 @@ class CalendarSyncService
 
                 if ($pending && ! $event['cancelled']) {
                     $pending->update($this->link($connection, $event) + ['calendar_owned' => true]);
-                    $planning = $this->import->planningAttributes($event, $connection->user_id);
+                    $planning = $this->import->planningAttributes($event, $connection->user_id, $pending);
                     if ($event['has_attendees'] || ! $planning || (clone $pending)->fill($planning)->isDirty()) {
                         return $this->conflict($pending, $event, $event['has_attendees'] ? 'attendees' : ($planning ? 'changed' : 'invalid'));
                     }
@@ -263,7 +263,7 @@ class CalendarSyncService
                 return 'unchanged';
             }
 
-            $attributes = $event['cancelled'] ? null : $this->import->planningAttributes($event, $connection->user_id);
+            $attributes = $event['cancelled'] ? null : $this->import->planningAttributes($event, $connection->user_id, $item);
 
             if (! $item) {
                 if (! $attributes) {
@@ -441,13 +441,13 @@ class CalendarSyncService
         return ['id' => $id, 'version' => 'missing', 'cancelled' => true, 'has_attendees' => false, 'publish_id' => null];
     }
 
-    private function calendarDecision(array $event, int $userId): array
+    private function calendarDecision(array $event, Intervention $item): array
     {
         if ($event['cancelled']) {
             return ['status' => 'cancelled'];
         }
 
-        $attributes = $this->import->planningAttributes($event, $userId);
+        $attributes = $this->import->planningAttributes($event, $item->user_id, $item);
         if (! $attributes) {
             throw new DomainException('Corrigez l’événement dans l’agenda ou gardez la version Form’Pilot.');
         }
