@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('formpilot:importer-agendas')->hourly()->withoutOverlapping(60);
+Schedule::command('formpilot:sauvegarder')->dailyAt(config('formpilot.backup.time'))->withoutOverlapping(30);

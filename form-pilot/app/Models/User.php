@@ -32,6 +32,8 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'indeform_access_token',
+        'indeform_refresh_token',
     ];
 
     /**
@@ -44,6 +46,9 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'indeform_access_token' => 'encrypted',
+            'indeform_refresh_token' => 'encrypted',
+            'indeform_token_expires_at' => 'datetime',
         ];
     }
 }

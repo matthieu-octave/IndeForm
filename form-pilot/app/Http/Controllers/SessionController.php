@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Indeform;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -10,6 +11,15 @@ use Illuminate\Validation\ValidationException;
 
 class SessionController extends Controller
 {
+    public function create(Request $request)
+    {
+        if (Indeform::enabled()) {
+            return app(IndeformAuthController::class)->login($request);
+        }
+
+        return view('login');
+    }
+
     public function store(Request $request)
     {
         $credentials = $request->validate([
@@ -38,9 +48,19 @@ class SessionController extends Controller
 
     public function destroy(Request $request)
     {
+        $user = $request->user();
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
+        // Connexion unique : on ferme aussi la session du Compte Indé'Form, qui révoque tous les jetons.
+        if (Indeform::enabled()) {
+            if ($user) {
+                Indeform::forgetTokens($user);
+            }
+
+            return redirect()->away(Indeform::logoutUrl());
+        }
 
         return redirect()->route('login');
     }
