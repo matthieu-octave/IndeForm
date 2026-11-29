@@ -23,12 +23,16 @@ class CalendarImportService
             throw new InvalidArgumentException('La source du calendrier est invalide.');
         }
 
-        if (blank($event['external_id'] ?? null) || ! ($attributes = $this->planningAttributes($event, $userId))) {
+        if (blank($event['external_id'] ?? null)) {
             return null;
         }
 
         $intervention = Intervention::forUser($userId)->with('invoiceLine')
             ->where('source', $source)->where('external_id', $event['external_id'])->first();
+
+        if (! ($attributes = $this->planningAttributes($event, $userId, $intervention))) {
+            return null;
+        }
 
         if ($intervention?->invoiceLine) {
             return null;
@@ -54,7 +58,11 @@ class CalendarImportService
         return $intervention;
     }
 
-    public function planningAttributes(array $event, int $userId): ?array
+    /**
+     * Champs de planning lus dans l'événement. Avec un titre court, le groupe, la référence
+     * et l'intitulé absents de l'agenda gardent ce qui a été complété dans Form'Pilot.
+     */
+    public function planningAttributes(array $event, int $userId, ?Intervention $current = null): ?array
     {
         if (($event['all_day'] ?? false) || blank($event['title'] ?? null)) {
             return null;
@@ -87,11 +95,14 @@ class CalendarImportService
             return null;
         }
 
+        $keep = $current && $current->client_id === $parsedTitle['client']->id;
+
         return [
             'client_id' => $parsedTitle['client']->id,
-            'group_name' => $parsedTitle['group_name'],
-            'module_reference' => $parsedTitle['module_reference'],
-            'title' => $parsedTitle['title'],
+            'group_name' => $parsedTitle['group_name'] ?? ($keep ? $current->group_name : null),
+            'module_reference' => $parsedTitle['module_reference'] ?? ($keep ? $current->module_reference : null),
+            'title' => $parsedTitle['title'] === CalendarEventTitleParser::DEFAULT_TITLE && $keep && filled($current->title)
+                ? $current->title : $parsedTitle['title'],
             'scheduled_on' => $startsAt->toDateString(),
             'starts_at' => $startsAt->format('H:i'),
             'ends_at' => $endsAt->format('H:i'),

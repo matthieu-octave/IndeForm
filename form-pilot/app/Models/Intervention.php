@@ -43,7 +43,7 @@ class Intervention extends Model
 
     public const PUBLICATION_LABELS = [
         'to_publish' => 'À publier',
-        'unpublishable' => 'Incomplète pour l’agenda',
+        'unpublishable' => 'À compléter',
         'published' => 'Publiée',
         'to_update' => 'Modification à publier',
         'to_withdraw' => 'Annulation à publier',
@@ -162,9 +162,15 @@ class Intervention extends Model
         return self::PUBLICATION_LABELS[$this->publication_state];
     }
 
-    public function isPublishable(): bool
+    /** Groupe renseigné, et référence module si l'organisme l'exige : requis pour confirmer, facturer et publier. */
+    public function isComplete(): bool
     {
         return filled($this->group_name) && ! ($this->client?->module_reference_required && blank($this->module_reference));
+    }
+
+    public function isPublishable(): bool
+    {
+        return $this->isComplete();
     }
 
     public function getBillingDesignationAttribute(): string
