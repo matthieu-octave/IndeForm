@@ -1,5 +1,7 @@
 # Indé’Form et Form’Pilot — dossier de reprise du projet
 
+> **Réorganisation du 29/11/2026 (après rédaction).** Le dossier racine reste `H:\Indé'Form`, devenu un dépôt Git unique. Les chemins de ce document sont à lire ainsi : l'application est dans `form-pilot/` (par exemple `form-pilot/routes/web.php`), les landings dans `sites/formpilot/` et `sites/indeform/`, le journal dans `journal/` (scripts dans `journal/outils/`), Form'Studio dans `form-studio/` (code déjà démarré le 27/11, contrairement à ce qu'indique la section 2). Le README de Form'Pilot a été aligné sur l'isolation par compte. `H:\IndeForm` est l'ancien dépôt de Form'Studio, désormais intégré avec son historique.
+
 **État au 29 novembre 2026.** Form’Pilot est une application Laravel de planification des interventions et de préparation de facturation pour les formateurs indépendants. Le flux manuel, le registre de facturation, l’export CSV et l’isolation par compte sont implémentés. La version avec isolation est déployée sur l’instance de développement. Les connecteurs Google Agenda et Outlook sont codés et testés localement avec des réponses simulées. La priorité est de valider le parcours complet avec de vrais agendas, puis le transfert vers le facturier utilisé.
 
 ## 1. Utilisateur, besoin et périmètre

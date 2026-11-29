@@ -17,18 +17,11 @@ php artisan serve --host=127.0.0.1 --port=8000
 
 L’application est alors disponible sur `http://127.0.0.1:8000`.
 
-La commande de création demande le mot de passe avec une saisie masquée. Pour le remplacer, relancez-la avec la même adresse et `--reset`. Cette version gère une entreprise et un compte applicatif par installation. Depuis l’onglet **Entreprise**, vous pouvez enregistrer les coordonnées utilisées dans l’export de facturation.
+La commande de création demande le mot de passe avec une saisie masquée. Pour le remplacer, relancez-la avec la même adresse et `--reset`. Chaque compte dispose de ses propres données (clients, interventions, préparations, connexions agenda et profil d’entreprise), isolées des autres comptes. La commande ci-dessus crée un compte ; il n’existe pas encore d’inscription publique ni d’invitation. Depuis l’onglet **Entreprise**, chaque compte enregistre les coordonnées utilisées dans l’export de facturation.
 
-## Landing page Form’Pilot
+## Landings
 
-Une landing page autonome, prête à intégrer dans le site MOWD, se trouve dans `public/formpilot/` :
-
-- `public/formpilot/index.html` contient la structure et les contenus ;
-- `public/formpilot/style.css` contient tous les styles, sans dépendance externe.
-
-En local, elle est accessible sur `http://127.0.0.1:8000/formpilot/`. Pour l’intégrer au site MOWD, copiez simplement ces deux fichiers dans le répertoire choisi du site, puis adaptez au besoin les trois liens vers `https://mowd.fr`.
-
-La landing de la solution globale Indé’Form se trouve dans `public/indeform/` et sera accessible localement sur `http://127.0.0.1:8000/indeform/`. Elle est également autonome et ses liens vers Form’Pilot utilisent le chemin relatif `../formpilot/`.
+Les landings autonomes Form’Pilot et Indé’Form ne font plus partie de l’application : elles se trouvent à la racine de la solution, dans `../sites/formpilot/` et `../sites/indeform/`. Ouvrez leur `index.html` directement dans le navigateur. Leurs liens relatifs (`../formpilot/`, `../indeform/`) supposent deux répertoires voisins sur le site MOWD.
 
 ## Périmètre déjà disponible
 
