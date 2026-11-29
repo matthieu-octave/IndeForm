@@ -104,7 +104,7 @@ class InvoiceController extends Controller
         return back()->with($updated ? 'success' : 'error', $updated ? 'Paiement enregistré.' : 'Choisissez une date à partir de la date d’émission.');
     }
 
-    public function destroy(Invoice $invoice)
+    public function destroy(Request $request, Invoice $invoice)
     {
         if ($invoice->status !== 'draft') {
             return back()->with('error', 'Seules les préparations peuvent être supprimées.');
