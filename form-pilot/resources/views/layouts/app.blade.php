@@ -24,6 +24,9 @@
             <a class="{{ request()->routeIs('invoices.*') ? 'is-active' : '' }}" href="{{ route('invoices.index') }}">Facturation</a>
             <a class="{{ request()->routeIs('connections*') ? 'is-active' : '' }}" href="{{ route('connections') }}">Connexions</a>
             <a class="{{ request()->routeIs('business.*') ? 'is-active' : '' }}" href="{{ route('business.edit') }}">Entreprise</a>
+            @if (\App\Support\Indeform::enabled())
+                <a href="{{ session('indeform.account_url', \App\Support\Indeform::accountUrl()) }}">Mon compte</a>
+            @endif
             <form method="POST" action="{{ route('logout') }}" class="logout-form">
                 @csrf
                 <button type="submit">Déconnexion</button>
@@ -49,6 +52,10 @@
                 <strong>Indé’Form</strong>
             </a>
             <p>Form’Pilot, le copilote des indépendants de la formation.</p>
+            <div class="app-footer-links">
+                <a href="{{ route('legal.notice') }}">Mentions légales</a>
+                <a href="{{ route('legal.privacy') }}">Confidentialité</a>
+            </div>
         </div>
     </footer>
     @stack('scripts')

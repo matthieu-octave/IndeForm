@@ -81,6 +81,45 @@ Ajouter une tâche cron sous le compte qui exécute l’application. Adapter le 
 
 Vérifier `php artisan schedule:list` et activer l’import horaire dans **Connexions** pour chaque agenda voulu. Sans activation côté application, aucun agenda n’est importé par le planificateur.
 
+## Sauvegardes et restauration
+
+La commande `php artisan formpilot:sauvegarder` copie la base SQLite dans `~/backups/formpilot/formpilot-AAAA-MM-JJ_HHMMSS.sqlite.gz` (dossier hors de l’application, lisible par le seul compte), y compris pendant l’utilisation : elle lit un instantané cohérent avec `VACUUM INTO`, fichiers WAL compris. Les copies de plus de 14 jours sont supprimées. Le planificateur la lance chaque nuit à 3 h 30 ; il faut donc la tâche cron `schedule:run` de la section précédente. Réglages facultatifs dans `.env` : `BACKUP_DIR`, `BACKUP_KEEP_DAYS`, `BACKUP_TIME`.
+
+Tester une fois à la main, puis vérifier le lendemain matin qu’un nouveau fichier est apparu :
+
+```sh
+php artisan formpilot:sauvegarder
+ls -lh ~/backups/formpilot
+```
+
+Garder aussi une copie du `.env` en lieu sûr (hors du serveur) : sans la même `APP_KEY`, les jetons d’agenda sauvegardés sont illisibles et chaque utilisateur doit reconnecter son agenda.
+
+### Restaurer une sauvegarde
+
+Depuis `~/apps/formpilot-dev`, une commande à la fois :
+
+```sh
+php artisan down
+cp database/database.sqlite ~/backups/formpilot/avant-restauration.sqlite
+gunzip -c ~/backups/formpilot/formpilot-AAAA-MM-JJ_HHMMSS.sqlite.gz > database/database.sqlite
+rm -f database/database.sqlite-wal database/database.sqlite-shm
+php artisan up
+```
+
+Tout ce qui a été saisi après l’heure de la sauvegarde est perdu ; la copie `avant-restauration.sqlite` permet de revenir en arrière.
+
+## Connexion unique par le Compte Indé’Form
+
+Avec `AUTH_MODE=indeform`, la connexion, les comptes, les invitations et le mot de passe oublié passent par le Compte Indé’Form (`compte/`). Form’Pilot crée à la volée, sans aucune donnée, le compte local d’un utilisateur invité, et le retrouve ensuite par son UUID (jamais par l’adresse e-mail). La session est revérifiée auprès du Compte toutes les 15 minutes au plus : compte suspendu ou module retiré, l’accès est coupé ; module en `grace`, Form’Pilot passe en lecture seule.
+
+Mise en service, une fois le Compte en ligne :
+
+1. Sur le Compte : `php artisan compte:client-oauth pilot` affiche les trois lignes `INDEFORM_…` à copier dans le `.env` de Form’Pilot.
+2. Relier le compte Form’Pilot existant (et ses données) au compte Indé’Form de la même personne, avec l’UUID de ce dernier : `php artisan formpilot:relier-compte adresse@exemple.fr <uuid>`. Sans cela, la connexion unique refuse l’accès (« Compte à relier ») plutôt que de créer un compte vide.
+3. Dans le `.env` de Form’Pilot : `AUTH_MODE=indeform`, puis `php artisan config:cache`.
+
+Retour arrière : `AUTH_MODE=local` puis `php artisan config:cache` ; la connexion par mot de passe revient, rien n’est perdu.
+
 ## Mises à jour
 
 ### Migration vers les comptes isolés
