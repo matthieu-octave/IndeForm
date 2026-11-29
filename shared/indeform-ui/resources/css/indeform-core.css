@@ -40,17 +40,18 @@
 .site-header a { text-decoration: none; }
 .brand { display: flex; align-items: center; gap: 12px; color: #fff; text-decoration: none; flex: 0 0 auto; }
 .brand:hover { color: #fff; }
-.brand-mark { position: relative; display: block; flex: 0 0 42px; width: 42px; height: 42px; overflow: hidden; border-radius: 12px; background: var(--orange); color: #fff; font-family: var(--font); }
-.brand-mark b, .brand-mark i { position: absolute; z-index: 1; line-height: 1; font-style: normal; }
-.brand-mark b { top: 6px; left: 8px; font-size: 23px; font-weight: 850; letter-spacing: -.12em; }
-.brand-mark i { right: 7px; bottom: 6px; color: var(--green-dark); font-size: 20px; font-weight: 900; letter-spacing: -.12em; }
-.brand-mark i.is-long { right: 6px; font-size: 15px; letter-spacing: -.06em; }
-.brand-mark::after { content: ""; position: absolute; right: -6px; bottom: 11px; width: 27px; height: 5px; border-radius: 999px; background: var(--green); transform: rotate(-40deg); }
-.brand-mark-sm { flex-basis: 32px; width: 32px; height: 32px; border-radius: 9px; }
-.brand-mark-sm b { top: 4px; left: 6px; font-size: 17px; }
-.brand-mark-sm i { right: 5px; bottom: 4px; font-size: 15px; }
-.brand-mark-sm i.is-long { font-size: 11px; right: 4px; }
-.brand-mark-sm::after { width: 20px; height: 4px; bottom: 8px; right: -5px; }
+/* Monogramme : deux lettres serrées, la seconde légèrement décalée vers le bas, trait vert en coin. */
+.brand-mark { position: relative; display: flex; align-items: center; justify-content: center; box-sizing: border-box; flex: 0 0 42px; width: 42px; height: 42px; padding: 0 3px 3px 0; overflow: hidden; border-radius: 12px; background: var(--orange); color: #fff; font-family: var(--font); }
+.brand-mark b, .brand-mark i { position: relative; z-index: 1; line-height: 1; font-style: normal; font-weight: 900; letter-spacing: -.04em; }
+.brand-mark b { margin-top: -8px; font-size: 23px; }
+.brand-mark i { margin: 0 0 -8px -1px; color: var(--green-dark); font-size: 20px; }
+.brand-mark i.is-long { margin-bottom: -6px; font-size: 15px; }
+.brand-mark::after { content: ""; position: absolute; right: -6px; bottom: 9px; width: 24px; height: 5px; border-radius: 999px; background: var(--green); transform: rotate(-40deg); }
+.brand-mark-sm { flex-basis: 32px; width: 32px; height: 32px; padding: 0 2px 2px 0; border-radius: 9px; }
+.brand-mark-sm b { margin-top: -6px; font-size: 17px; }
+.brand-mark-sm i { margin-bottom: -6px; font-size: 15px; }
+.brand-mark-sm i.is-long { margin-bottom: -4px; font-size: 11px; }
+.brand-mark-sm::after { width: 18px; height: 4px; bottom: 7px; right: -5px; }
 .brand-copy { display: grid; gap: 1px; min-width: 0; }
 .brand-product { color: #fff; font-size: 21px; font-weight: 850; letter-spacing: -.045em; line-height: 1; }
 .brand-product span { color: var(--orange); }

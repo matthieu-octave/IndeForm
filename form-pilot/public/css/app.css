@@ -4,7 +4,6 @@ body { margin:0; background:var(--canvas); color:var(--ink); font:15px/1.5 Inter
 a { color:inherit; }
 .site-header { min-height:72px; background:var(--nav); color:#eaf1f7; display:flex; align-items:center; justify-content:space-between; padding:0 max(32px, calc((100vw - 1200px)/2)); gap:28px; }
 .brand { display:flex; align-items:center; gap:10px; text-decoration:none; font-size:21px; font-weight:750; letter-spacing:-.02em; }
-.brand-mark { display:grid; place-items:center; background:#69d6c6; color:#08313c; width:29px; height:29px; border-radius:9px; font-size:19px; font-family:Georgia, serif; font-style:italic; }
 nav { display:flex; align-items:stretch; align-self:stretch; gap:5px; }
 nav a { display:grid; place-items:center; padding:0 13px; color:#bdcad7; text-decoration:none; font-size:14px; border-bottom:3px solid transparent; }
 nav a:hover, nav a.is-active { color:#fff; border-bottom-color:#69d6c6; }
@@ -113,11 +112,12 @@ body { background:var(--canvas); font-family:"Century Gothic", "Avenir Next", In
 }
 .site-header { min-height:82px; background:var(--nav); border-bottom:3px solid var(--orange); box-shadow:0 6px 18px rgb(18 22 18 / 12%); }
 .brand { gap:12px; }
-.brand-mark { position:relative; display:block; flex:0 0 42px; width:42px; height:42px; overflow:hidden; border-radius:12px; background:var(--orange); color:#fff; }
-.brand-mark b,.brand-mark i { position:absolute; z-index:1; line-height:1; font-style:normal; }
-.brand-mark b { top:6px; left:8px; font-size:23px; font-weight:850; letter-spacing:-.12em; }
-.brand-mark i { right:7px; bottom:6px; color:var(--green-dark); font-size:20px; font-weight:900; letter-spacing:-.12em; }
-.brand-mark::after { content:""; position:absolute; right:-6px; bottom:11px; width:27px; height:5px; border-radius:999px; background:var(--green); transform:rotate(-40deg); }
+/* Monogramme commun (identique à shared/indeform-ui) : deux lettres serrées, la seconde décalée vers le bas, trait vert en coin. */
+.brand-mark { position:relative; display:flex; align-items:center; justify-content:center; box-sizing:border-box; flex:0 0 42px; width:42px; height:42px; padding:0 3px 3px 0; overflow:hidden; border-radius:12px; background:var(--orange); color:#fff; }
+.brand-mark b,.brand-mark i { position:relative; z-index:1; line-height:1; font-style:normal; font-weight:900; letter-spacing:-.04em; }
+.brand-mark b { margin-top:-8px; font-size:23px; }
+.brand-mark i { margin:0 0 -8px -1px; color:var(--green-dark); font-size:20px; }
+.brand-mark::after { content:""; position:absolute; right:-6px; bottom:9px; width:24px; height:5px; border-radius:999px; background:var(--green); transform:rotate(-40deg); }
 .brand-copy { display:grid; gap:1px; min-width:0; }
 .brand-product { color:#fff; font-size:21px; font-weight:850; letter-spacing:-.045em; line-height:1; }
 .brand-product span { color:var(--orange); }
