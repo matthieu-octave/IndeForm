@@ -29,6 +29,8 @@ return [
             'url' => env('INDEFORM_STUDIO_URL', 'https://studio-indeform.mowd.fr'),
             'tagline' => 'Préparation des formations',
             'available' => true,
+            // Module encore en préversion : le portail affiche « Preview » au lieu de « Actif ».
+            'preview' => true,
         ],
         'stats' => [
             'name' => 'Form’Stats',
