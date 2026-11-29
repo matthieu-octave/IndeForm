@@ -28,7 +28,7 @@ test ! -e .env && cp .env.staging.example .env
 chmod 600 .env
 ```
 
-Dans `.env`, renseigner l’URL HTTPS effective dans `APP_URL` et conserver `APP_DEBUG=false`. Si PHP-FPM utilise un autre compte, ajuster les droits pour lui permettre de lire ce fichier. Conserver les identifiants OAuth vides pour le premier démarrage.
+Dans `.env`, renseigner l’URL HTTPS effective dans `APP_URL` et conserver `APP_DEBUG=false`. Conserver aussi `SESSION_DRIVER=file` et `CACHE_STORE=file` : stockées dans SQLite, la session et le cache imposent une écriture en base à chaque clic, ce qui coûtait environ 60 ms par écriture sur PlanetHoster. La base SQLite fonctionne en journal WAL, qui crée les fichiers `database.sqlite-wal` et `database.sqlite-shm` à côté de la base : les sauvegarder avec elle et les exclure des copies de code (`--exclude 'database/database.sqlite*'`). Si PHP-FPM utilise un autre compte, ajuster les droits pour lui permettre de lire ce fichier. Conserver les identifiants OAuth vides pour le premier démarrage.
 
 ```sh
 composer install --no-dev --prefer-dist --no-interaction
