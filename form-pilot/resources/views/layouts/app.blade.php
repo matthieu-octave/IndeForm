@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ $title ?? 'Form’Pilot · Indé’Form' }}</title>
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
+</head>
+<body class="app-layout">
+    <header class="site-header">
+        <a class="brand" href="{{ route('dashboard') }}" aria-label="Form’Pilot, une solution Indé’Form">
+            <span class="brand-mark" aria-hidden="true"><b>F</b><i>P</i></span>
+            <span class="brand-copy">
+                <span class="brand-product">Form<span>’</span>Pilot</span>
+                <span class="brand-solution">une solution Indé’Form</span>
+            </span>
+        </a>
+        @auth
+        <nav aria-label="Navigation principale">
+            <a class="{{ request()->routeIs('dashboard') ? 'is-active' : '' }}" href="{{ route('dashboard') }}">Pilotage</a>
+            <a class="{{ request()->routeIs('agenda.*') ? 'is-active' : '' }}" href="{{ route('agenda.index') }}">Agenda</a>
+            <a class="{{ request()->routeIs('interventions.*') ? 'is-active' : '' }}" href="{{ route('interventions.index') }}">Interventions</a>
+            <a class="{{ request()->routeIs('clients.*') ? 'is-active' : '' }}" href="{{ route('clients.index') }}">Clients</a>
+            <a class="{{ request()->routeIs('invoices.*') ? 'is-active' : '' }}" href="{{ route('invoices.index') }}">Facturation</a>
+            <a class="{{ request()->routeIs('connections*') ? 'is-active' : '' }}" href="{{ route('connections') }}">Connexions</a>
+            <a class="{{ request()->routeIs('business.*') ? 'is-active' : '' }}" href="{{ route('business.edit') }}">Entreprise</a>
+            <form method="POST" action="{{ route('logout') }}" class="logout-form">
+                @csrf
+                <button type="submit">Déconnexion</button>
+            </form>
+        </nav>
+        @endauth
+    </header>
+
+    <main class="page-shell">
+        @if (session('success'))
+            <div class="notice notice-success" role="status">{{ session('success') }}</div>
+        @endif
+        @if (session('error'))
+            <div class="notice notice-error" role="alert">{{ session('error') }}</div>
+        @endif
+
+        @yield('content')
+    </main>
+    <footer class="app-footer">
+        <div class="app-footer-inner">
+            <a class="app-footer-brand" href="https://mowd.fr/indeform/">
+                <span aria-hidden="true">iF</span>
+                <strong>Indé’Form</strong>
+            </a>
+            <p>Form’Pilot, le copilote des indépendants de la formation.</p>
+        </div>
+    </footer>
+    @stack('scripts')
+</body>
+</html>

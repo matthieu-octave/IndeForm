@@ -1,0 +1,48 @@
+10-27|11:10:53|11:11:25|Cadrage|Définir le besoin|Planning des interventions et facturation mensuelle des organismes.
+10-27|11:12:02|11:12:44|Outillage|Vérifier l’accès Sticklight|Chercher comment réauthentifier le service.
+10-27|11:14:02|11:16:01|Outillage|Reprendre sans Sticklight|Abandonner le service et poursuivre en local.
+10-27|11:17:19|11:17:53|Architecture|Choisir Laravel|Valider la base PHP et Laravel.
+10-27|11:18:25|11:20:24|Outillage|Repérer le dossier de travail|Examiner les chemins disponibles et retenir H:\IndéGest.
+10-27|11:21:14|11:23:02|Développement|Initialiser Laravel|Mettre en place le socle de l’application locale et sa base de données.
+10-27|11:23:02|11:32:18|Développement|Construire le premier parcours|Gérer les clients, saisir les interventions et produire des brouillons mensuels.
+10-27|11:32:18|11:35:09|Vérification|Vérifier le premier parcours|Exécuter les contrôles et rendre l’application accessible en local.
+10-27|11:44:47|11:48:22|Facturation|Rendre les brouillons accessibles|Afficher l’ensemble des factures, filtrer par mois et client et ajouter Voir les factures depuis les clients.
+10-28|10:37:15|10:37:56|Outillage|Réactiver le serveur local|Relancer l’accès à l’application.
+11-20|13:32:55|13:33:34|Outillage|Relancer le serveur local|Rétablir l’environnement de développement.
+11-20|14:55:51|15:44:30|Cadrage|Examiner les besoins de gestion|Revenir sur les outils de gestion de l’autoentreprise et les besoins de facturation.
+11-21|12:11:44|12:13:17|Cadrage|Établir le premier plan d’action|Consigner l’existant et les évolutions prévues.
+11-22|14:11:43|14:12:27|Outillage|Relancer le serveur local|Rétablir l’accès au projet.
+11-22|15:20:53|15:21:48|Identité|Explorer les noms de l’application|Chercher un nom évoquant les formateurs indépendants.
+11-22|15:24:00|15:24:24|Identité|Évaluer Indé’Form|Examiner le nom pour l’univers de la formation indépendante.
+11-22|15:26:56|15:27:49|Identité|Explorer la notion de pilotage|Proposer des noms combinant indépendance, formation et gestion.
+11-22|15:36:48|15:37:16|Identité|Articuler les deux noms|Choisir Indé’Form pour la solution et Form’Pilot pour l’application.
+11-22|15:41:53|15:43:47|Identité|Définir la direction visuelle|S’appuyer sur les logos et références MOWD pour les couleurs.
+11-22|15:57:08|16:04:00|Interface|Appliquer la nouvelle identité|Adapter l’interface de Form’Pilot au nom et à la palette retenus.
+11-22|16:11:28|16:14:45|Interface|Harmoniser les espacements|Corriger notamment les panneaux collés de la page Interventions.
+11-22|16:14:45|16:21:12|Communication|Créer la page Form’Pilot|Préparer une page de présentation intégrable au site MOWD.
+11-22|17:03:33|17:05:41|Communication|Ajouter des appels à l’action|Insérer des liens d’action entre les sections de présentation.
+11-22|17:08:05|17:16:33|Communication|Créer la page Indé’Form|Préparer une page autonome et relier Form’Pilot à la vision Indé’Form.
+11-22|17:31:53|17:32:30|Communication|Revoir « la première brique »|Chercher une autre façon de présenter Form’Pilot.
+11-22|17:37:42|17:40:00|Communication|Intégrer l’accroche retenue|Appliquer « Form’Pilot, le copilote des indépendants de la formation ».
+11-24|09:31:02|09:32:51|Cadrage|Actualiser le plan d’action|Relancer le serveur et rappeler les priorités produit.
+11-24|09:52:27|09:54:30|Cadrage|Formaliser les règles agenda et facture|Fixer les titres, horaires, validations et le principe d’une ligne par intervention.
+11-24|09:55:34|10:01:37|Facturation|Ajouter groupe et référence de module|Enrichir la saisie et les libellés de facturation, avec date et référence selon le client.
+11-24|10:01:37|10:12:11|Agenda|Créer l’agenda et la validation|Afficher le planning, permettre la saisie et traiter les interventions à valider.
+11-24|10:12:11|10:14:56|Agenda|Interpréter les titres d’événements|Extraire l’organisme, le groupe, la référence éventuelle et l’intitulé.
+11-24|10:45:07|10:57:54|Agenda|Développer le connecteur Google Agenda|Mettre en place la connexion OAuth, la récupération et le renouvellement des accès.
+11-24|11:18:48|11:21:08|Agenda|Préparer les réglages Google|Documenter les paramètres et l’adresse de retour. Essai réel restant à faire.
+11-28|13:23:47|13:27:48|Développement|Étendre l’espace de gestion|Avancer sur l’authentification, les informations d’entreprise et les exports CSV.
+11-28|13:27:48|13:33:08|Agenda|Préparer le connecteur Outlook|Ajouter le fournisseur Microsoft et mutualiser les échanges avec les agendas.
+11-28|13:33:08|13:40:24|Développement|Enrichir planning et facturation|Avancer sur les conflits, les tarifs horaires et la pagination.
+11-28|13:40:24|13:41:49|Vérification|Vérifier les évolutions locales|Appliquer les migrations, lancer les contrôles et vérifier le démarrage.
+11-28|16:37:05|16:39:08|Outillage|Identifier le verrou du dossier|Rechercher le processus qui empêchait le renommage d’IndéGest.
+11-28|16:40:25|16:41:39|Outillage|Renommer le dossier en Indé’Form|Adapter les chemins et relancer Form’Pilot depuis le nouveau dossier.
+11-28|16:41:55|16:54:34|Déploiement|Préparer l’hébergement de développement|Auditer les prérequis et assembler les fichiers pour PlanetHoster.
+11-28|16:59:58|17:01:13|Déploiement|Utiliser l’accès SSH|Préparer l’accès à l’hébergement et le transfert.
+11-28|17:01:33|17:04:40|Déploiement|Installer sur le sous-domaine retenu|Déployer Form’Pilot pour pilot-indeform.mowd.fr.
+11-28|17:06:11|17:09:01|Déploiement|Raccorder le domaine et vérifier HTTPS|Contrôler l’accès à l’instance de développement via le sous-domaine.
+11-28|17:11:32|17:12:08|Assistance|Diagnostiquer l’erreur de connexion 419|Vérifier le parcours de session sur l’hébergement.
+11-28|17:14:26|17:16:14|Assistance|Rétablir l’accès au compte|Examiner le refus de connexion. Accès confirmé ensuite par l’utilisateur.
+11-28|17:36:16|17:38:22|Interface|Reprendre le pied de page de la landing|Intégrer le pied de page de présentation à l’application Form’Pilot.
+11-28|17:40:53|17:41:21|Cadrage|Préciser la suite du projet|Faire le point sur les prochaines étapes.
+11-28|17:42:55|17:44:11|Interface|Renommer « Préparation »|Adopter « Facturation » dans l’interface.
