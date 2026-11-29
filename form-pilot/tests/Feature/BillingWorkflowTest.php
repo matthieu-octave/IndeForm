@@ -59,4 +59,27 @@ class BillingWorkflowTest extends TestCase
         $this->delete(route('invoices.destroy', $invoice))->assertSessionHas('error');
         $this->assertSame(2, Invoice::count());
     }
+
+    public function test_deleting_a_draft_releases_its_interventions_for_a_new_preparation(): void
+    {
+        $this->signIn();
+        $client = Client::forUser(auth()->id())->create(['name' => 'MEWO', 'hourly_rate_cents' => 5000]);
+        $intervention = Intervention::forUser(auth()->id())->create([
+            'client_id' => $client->id, 'title' => 'Architecture', 'scheduled_on' => '2026-12-20',
+            'starts_at' => '09:00', 'ends_at' => '10:00', 'duration_minutes' => 60,
+            'status' => 'confirmed', 'is_billable' => true,
+        ]);
+        $service = app(InvoiceDraftService::class);
+        $draft = $service->createForMonth('2026-12', auth()->id())->sole();
+        $this->assertSame(1, $draft->lines()->count());
+
+        $this->delete(route('invoices.destroy', $draft))
+            ->assertRedirect(route('invoices.index', ['month' => '2026-12']))
+            ->assertSessionHas('success');
+        $this->assertModelMissing($draft);
+        $this->assertDatabaseMissing('invoice_lines', ['intervention_id' => $intervention->id]);
+
+        $again = $service->createForMonth('2026-12', auth()->id())->sole();
+        $this->assertSame($intervention->id, $again->lines()->sole()->intervention_id);
+    }
 }
