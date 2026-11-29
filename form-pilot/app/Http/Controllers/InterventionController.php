@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Client;
 use App\Models\Intervention;
+use App\Services\GoogleCalendarOAuthService;
+use App\Services\OutlookCalendarOAuthService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -11,6 +13,11 @@ use Illuminate\Validation\ValidationException;
 
 class InterventionController extends Controller
 {
+    public function __construct(
+        private readonly GoogleCalendarOAuthService $google,
+        private readonly OutlookCalendarOAuthService $outlook,
+    ) {}
+
     public function index(Request $request)
     {
         $month = $request->string('month')->toString() ?: now()->format('Y-m');
@@ -21,7 +28,7 @@ class InterventionController extends Controller
         return view('interventions.index', [
             'clients' => Client::forUser(auth()->id())->where('active', true)->orderBy('name')->get(),
             'interventions' => Intervention::forUser($request->user()->id)
-                ->with(['client', 'invoiceLine'])
+                ->with(['client', 'invoiceLine', 'calendarConflict'])
                 ->scheduledBetween($period, $period->copy()->endOfMonth())
                 ->orderBy('scheduled_on')
                 ->orderBy('starts_at')
@@ -43,7 +50,7 @@ class InterventionController extends Controller
 
         $weekEnd = $weekStart->copy()->endOfWeek(Carbon::SUNDAY);
         $interventions = Intervention::forUser($request->user()->id)
-            ->with(['client', 'invoiceLine'])
+            ->with(['client', 'invoiceLine', 'calendarConflict'])
             ->scheduledBetween($weekStart, $weekEnd)
             ->orderBy('scheduled_on')
             ->orderBy('starts_at')
@@ -120,7 +127,8 @@ class InterventionController extends Controller
         }
 
         return view('interventions.edit', [
-            'intervention' => $intervention,
+            'intervention' => $intervention->load(['client', 'calendarConflict']),
+            'connections' => InterventionPublicationController::usableConnections(auth()->id(), $this->google, $this->outlook),
             'clients' => Client::forUser(auth()->id())->where('active', true)->orderBy('name')->get(),
         ]);
     }

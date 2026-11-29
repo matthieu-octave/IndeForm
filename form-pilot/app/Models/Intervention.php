@@ -38,6 +38,31 @@ class Intervention extends Model
         'calendar_version',
         'calendar_owned',
         'calendar_publish_id',
+        'publish_excluded',
+    ];
+
+    public const PUBLICATION_LABELS = [
+        'to_publish' => 'À publier',
+        'unpublishable' => 'Incomplète pour l’agenda',
+        'published' => 'Publiée',
+        'to_update' => 'Modification à publier',
+        'to_withdraw' => 'Annulation à publier',
+        'conflict' => 'Conflit agenda',
+        'excluded' => 'Non publiée',
+        'imported' => 'Importée de l’agenda',
+        'local' => 'Locale',
+    ];
+
+    public const PUBLICATION_HELP = [
+        'to_publish' => 'Elle n’est pas encore dans votre agenda.',
+        'unpublishable' => 'Ajoutez le groupe, et la référence module si l’organisme l’exige, pour pouvoir la publier.',
+        'published' => 'L’événement de l’agenda est à jour.',
+        'to_update' => 'Vos dernières modifications ne sont pas encore dans l’agenda.',
+        'to_withdraw' => 'L’annulation n’est pas encore transmise : l’événement est toujours dans l’agenda.',
+        'conflict' => 'L’événement a changé des deux côtés. Résolvez le conflit dans Connexions.',
+        'excluded' => 'Elle reste prévue dans Form’Pilot, mais la publication par période l’ignore.',
+        'imported' => 'L’événement a été créé dans l’agenda : Form’Pilot ne le modifie jamais.',
+        'local' => 'Seules les interventions prévues ou confirmées, non facturées, sont publiées.',
     ];
 
     protected function casts(): array
@@ -48,6 +73,7 @@ class Intervention extends Model
             'is_billable' => 'boolean',
             'calendar_dirty_at' => 'datetime',
             'calendar_owned' => 'boolean',
+            'publish_excluded' => 'boolean',
         ];
     }
 
@@ -96,6 +122,49 @@ class Intervention extends Model
             $this->module_reference,
             $this->title,
         ])->filter(fn (?string $part) => filled($part))->implode(' - ');
+    }
+
+    /**
+     * État vis-à-vis de l'agenda, déduit des champs de suivi.
+     * Charger client, invoiceLine et calendarConflict pour éviter les requêtes en boucle.
+     */
+    public function getPublicationStateAttribute(): string
+    {
+        if ($this->calendarConflict && ! $this->calendarConflict->resolved_at) {
+            return 'conflict';
+        }
+
+        if ($this->calendar_owned) {
+            if (! $this->calendar_dirty_at) {
+                return 'published';
+            }
+
+            return $this->status === 'cancelled' ? 'to_withdraw' : 'to_update';
+        }
+
+        if ($this->source !== 'manual') {
+            return 'imported';
+        }
+
+        if ($this->publish_excluded) {
+            return 'excluded';
+        }
+
+        if (! in_array($this->status, ['planned', 'confirmed'], true) || $this->invoiceLine) {
+            return 'local';
+        }
+
+        return $this->isPublishable() ? 'to_publish' : 'unpublishable';
+    }
+
+    public function getPublicationLabelAttribute(): string
+    {
+        return self::PUBLICATION_LABELS[$this->publication_state];
+    }
+
+    public function isPublishable(): bool
+    {
+        return filled($this->group_name) && ! ($this->client?->module_reference_required && blank($this->module_reference));
     }
 
     public function getBillingDesignationAttribute(): string

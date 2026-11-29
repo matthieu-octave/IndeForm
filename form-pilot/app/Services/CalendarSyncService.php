@@ -6,6 +6,7 @@ use App\Models\CalendarConflict;
 use App\Models\CalendarConnection;
 use App\Models\CalendarSyncRun;
 use App\Models\Intervention;
+use Closure;
 use DomainException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
@@ -32,7 +33,122 @@ class CalendarSyncService
 
     public function sync(CalendarConnection $connection, Carbon $from, Carbon $to, bool $publish = false, bool $automatic = false): array
     {
-        return Cache::lock(self::lockKey($connection->user_id), 1800)->block(1, function () use ($connection, $from, $to, $publish, $automatic) {
+        return $this->track($connection, $from, $to, $publish, function (PendingRequest $client, array &$counts, array &$entries) use ($connection, $from, $to, $publish) {
+            $tracked = $this->tracked($connection)->scheduledBetween($from, $to)->get()->keyBy('calendar_event_id');
+
+            foreach ($this->api->events($connection, $client, $from, $to->copy()->addDay()) as $event) {
+                if (blank($event['id'])) {
+                    $counts['skipped']++;
+
+                    continue;
+                }
+
+                $tracked->forget($event['id']);
+                $outcome = $this->pull($connection, $event);
+                $this->record($counts, $entries, $outcome, $event['title'] ?? null, $event['starts_at'] ?? null);
+            }
+
+            foreach ($tracked as $item) {
+                $event = $this->api->event($connection, $client, $item->calendar_event_id);
+                $outcome = $this->pull($connection, $event ?? $this->missing($item->calendar_event_id));
+                $this->record($counts, $entries, $outcome, $item->calendar_label, $item->scheduled_on->toDateString(), $item->id);
+            }
+
+            if ($publish) {
+                foreach ($this->publishable($connection)->scheduledBetween($from, $to)->orderBy('id')->get() as $item) {
+                    $this->publishItem($connection, $client, $item, $counts, $entries);
+                }
+            }
+
+            $connection->update(['last_synced_at' => now()]);
+        }, $automatic);
+    }
+
+    /**
+     * Publie une seule intervention (création, modification ou annulation), avec les mêmes contrôles
+     * que la publication par période. Publier une intervention exclue la réintègre.
+     */
+    public function publishOne(CalendarConnection $connection, Intervention $intervention): array
+    {
+        $day = $intervention->scheduled_on->copy()->startOfDay();
+
+        return $this->track($connection, $day, $day, true, function (PendingRequest $client, array &$counts, array &$entries) use ($connection, $intervention) {
+            Intervention::forUser($connection->user_id)->whereKey($intervention->id)->where('source', 'manual')->update(['publish_excluded' => false]);
+            $item = $this->publishable($connection)->whereKey($intervention->id)->first();
+
+            if (! $item) {
+                $counts['skipped']++;
+
+                return;
+            }
+
+            $this->publishItem($connection, $client, $item, $counts, $entries);
+        });
+    }
+
+    /**
+     * Retire de l'agenda l'événement créé par Form'Pilot, sans annuler l'intervention : elle redevient
+     * locale et la publication par période ne la renvoie plus. Un événement modifié dans l'agenda ouvre un conflit.
+     */
+    public function withdraw(CalendarConnection $connection, Intervention $intervention): array
+    {
+        $day = $intervention->scheduled_on->copy()->startOfDay();
+
+        return $this->track($connection, $day, $day, true, function (PendingRequest $client, array &$counts, array &$entries) use ($connection, $intervention) {
+            $item = Intervention::forUser($connection->user_id)->with('client')->whereKey($intervention->id)
+                ->where('calendar_owned', true)->where('calendar_key', $connection->calendarKey())->whereNotNull('calendar_event_id')
+                ->whereDoesntHave('invoiceLine')
+                ->whereDoesntHave('calendarConflict', fn ($query) => $query->whereNull('resolved_at'))
+                ->first();
+
+            if (! $item) {
+                $counts['skipped']++;
+
+                return;
+            }
+
+            $label = $item->calendar_label;
+            $date = $item->scheduled_on->toDateString();
+            $remote = null;
+
+            try {
+                $remote = $this->api->event($connection, $client, $item->calendar_event_id);
+
+                if ($remote && ! $remote['cancelled']) {
+                    if ($remote['has_attendees'] || $remote['version'] !== $item->calendar_version) {
+                        $outcome = $this->conflict($item, $remote, $remote['has_attendees'] ? 'attendees' : 'changed');
+                        $this->record($counts, $entries, $outcome, $label, $date, $item->id);
+
+                        return;
+                    }
+
+                    $this->api->delete($connection, $client, $remote);
+                }
+
+                $item->update([
+                    'source' => 'manual', 'external_id' => null, 'calendar_key' => null, 'calendar_event_id' => null,
+                    'calendar_version' => null, 'calendar_publish_id' => null, 'calendar_owned' => false,
+                    'calendar_dirty_at' => null, 'publish_excluded' => true,
+                ]);
+                $this->record($counts, $entries, 'deleted', $label, $date, $item->id);
+            } catch (RequestException $failure) {
+                if ($remote && in_array($failure->response->status(), [404, 410, 412], true)) {
+                    $latest = $this->api->event($connection, $client, $remote['id']) ?? $this->missing($remote['id']);
+                    $outcome = $this->conflict($item, $latest, $latest['cancelled'] ? 'removed' : 'changed');
+                    $this->record($counts, $entries, $outcome, $label, $date, $item->id);
+
+                    return;
+                }
+                $this->record($counts, $entries, 'errors', $label, $date, $item->id, $failure->response->status());
+            } catch (RuntimeException) {
+                $this->record($counts, $entries, 'errors', $label, $date, $item->id);
+            }
+        });
+    }
+
+    private function track(CalendarConnection $connection, Carbon $from, Carbon $to, bool $publish, Closure $work, bool $automatic = false): array
+    {
+        return Cache::lock(self::lockKey($connection->user_id), 1800)->block(1, function () use ($connection, $from, $to, $publish, $work, $automatic) {
             $connection->refresh();
             if ($automatic && ! $connection->auto_import) {
                 return [];
@@ -51,32 +167,8 @@ class CalendarSyncService
                 if (blank($connection->account_key)) {
                     throw new RuntimeException('Reconnectez le compte pour identifier l’agenda.');
                 }
-                $client = $this->api->client($connection);
-                $tracked = $this->tracked($connection)->scheduledBetween($from, $to)->get()->keyBy('calendar_event_id');
 
-                foreach ($this->api->events($connection, $client, $from, $to->copy()->addDay()) as $event) {
-                    if (blank($event['id'])) {
-                        $counts['skipped']++;
-
-                        continue;
-                    }
-
-                    $tracked->forget($event['id']);
-                    $outcome = $this->pull($connection, $event);
-                    $this->record($counts, $entries, $outcome, $event['title'] ?? null, $event['starts_at'] ?? null);
-                }
-
-                foreach ($tracked as $item) {
-                    $event = $this->api->event($connection, $client, $item->calendar_event_id);
-                    $outcome = $this->pull($connection, $event ?? $this->missing($item->calendar_event_id));
-                    $this->record($counts, $entries, $outcome, $item->calendar_label, $item->scheduled_on->toDateString(), $item->id);
-                }
-
-                if ($publish) {
-                    $this->publish($connection, $client, $from, $to, $counts, $entries);
-                }
-
-                $connection->update(['last_synced_at' => now()]);
+                $work($this->api->client($connection), $counts, $entries);
                 $run->update(['status' => $counts['errors'] ? 'partial' : 'complete', 'summary' => $counts, 'entries' => $entries]);
             } catch (Throwable $failure) {
                 $run->update(['status' => 'failed', 'entries' => $entries, 'summary' => [
@@ -216,74 +308,77 @@ class CalendarSyncService
         }, 3);
     }
 
-    private function publish(CalendarConnection $connection, PendingRequest $client, Carbon $from, Carbon $to, array &$counts, array &$entries): void
+    private function publishable(CalendarConnection $connection)
     {
         $key = $connection->calendarKey();
-        $items = Intervention::forUser($connection->user_id)->with('client')
+
+        return Intervention::forUser($connection->user_id)->with('client')
             ->whereDoesntHave('invoiceLine')
             ->whereDoesntHave('calendarConflict', fn ($query) => $query->whereNull('resolved_at'))
-            ->scheduledBetween($from, $to)
             ->where(function ($query) use ($key) {
                 $query->where(fn ($local) => $local->where('source', 'manual')->whereIn('status', ['planned', 'confirmed'])
+                    ->where('publish_excluded', false)
                     ->where(fn ($scope) => $scope->whereNull('calendar_key')->orWhere('calendar_key', $key)))
                     ->orWhere(fn ($owned) => $owned->where('calendar_owned', true)->where('calendar_key', $key)
                         ->whereNotNull('calendar_dirty_at')->whereNotIn('status', ['pending_validation']));
-            })->orderBy('id')->get();
+            });
+    }
 
-        foreach ($items as $item) {
-            $remote = null;
-            $label = $item->calendar_label;
-            $date = $item->scheduled_on->toDateString();
+    private function publishItem(CalendarConnection $connection, PendingRequest $client, Intervention $item, array &$counts, array &$entries): void
+    {
+        $key = $connection->calendarKey();
+        $remote = null;
+        $label = $item->calendar_label;
+        $date = $item->scheduled_on->toDateString();
 
-            try {
-                if ($item->calendar_event_id) {
-                    $remote = $this->api->event($connection, $client, $item->calendar_event_id);
+        try {
+            if ($item->calendar_event_id) {
+                $remote = $this->api->event($connection, $client, $item->calendar_event_id);
 
-                    if (! $remote || $remote['cancelled'] || $remote['has_attendees'] || $remote['version'] !== $item->calendar_version) {
-                        $remote ??= $this->missing($item->calendar_event_id);
-                        $outcome = $this->conflict($item, $remote, $remote['has_attendees'] ? 'attendees' : ($remote['cancelled'] ? 'removed' : 'changed'));
-                        $this->record($counts, $entries, $outcome, $label, $date, $item->id);
-
-                        continue;
-                    }
-                }
-
-                if ($item->status === 'cancelled' && $remote) {
-                    $this->api->delete($connection, $client, $remote);
-                    $this->acknowledge($item, ['calendar_version' => 'missing']);
-                    $this->record($counts, $entries, 'deleted', $label, $date, $item->id);
-
-                    continue;
-                }
-
-                if (blank($item->group_name) || ($item->client->module_reference_required && blank($item->module_reference))) {
-                    $counts['skipped']++;
-
-                    continue;
-                }
-
-                if (! $item->calendar_publish_id) {
-                    $item->update(['calendar_key' => $key, 'calendar_publish_id' => (string) Str::uuid()]);
-                }
-
-                $saved = $this->api->publish($connection, $client, $item, $remote);
-                if (blank($saved['id']) || $saved['cancelled']) {
-                    throw new RuntimeException('Le fournisseur n’a pas confirmé la publication.');
-                }
-                $this->acknowledge($item, $this->link($connection, $saved) + ['calendar_owned' => true]);
-                $this->record($counts, $entries, 'pushed', $label, $date, $item->id);
-            } catch (RequestException $failure) {
-                if ($remote && in_array($failure->response->status(), [404, 410, 412], true)) {
-                    $latest = $this->api->event($connection, $client, $remote['id']) ?? $this->missing($remote['id']);
-                    $outcome = $this->conflict($item, $latest, $latest['cancelled'] ? 'removed' : 'changed');
+                if (! $remote || $remote['cancelled'] || $remote['has_attendees'] || $remote['version'] !== $item->calendar_version) {
+                    $remote ??= $this->missing($item->calendar_event_id);
+                    $outcome = $this->conflict($item, $remote, $remote['has_attendees'] ? 'attendees' : ($remote['cancelled'] ? 'removed' : 'changed'));
                     $this->record($counts, $entries, $outcome, $label, $date, $item->id);
 
-                    continue;
+                    return;
                 }
-                $this->record($counts, $entries, 'errors', $label, $date, $item->id, $failure->response->status());
-            } catch (RuntimeException) {
-                $this->record($counts, $entries, 'errors', $label, $date, $item->id);
             }
+
+            if ($item->status === 'cancelled' && $remote) {
+                $this->api->delete($connection, $client, $remote);
+                $this->acknowledge($item, ['calendar_version' => 'missing']);
+                $this->record($counts, $entries, 'deleted', $label, $date, $item->id);
+
+                return;
+            }
+
+            if (blank($item->group_name) || ($item->client->module_reference_required && blank($item->module_reference))) {
+                $counts['skipped']++;
+
+                return;
+            }
+
+            if (! $item->calendar_publish_id) {
+                $item->update(['calendar_key' => $key, 'calendar_publish_id' => (string) Str::uuid()]);
+            }
+
+            $saved = $this->api->publish($connection, $client, $item, $remote);
+            if (blank($saved['id']) || $saved['cancelled']) {
+                throw new RuntimeException('Le fournisseur n’a pas confirmé la publication.');
+            }
+            $this->acknowledge($item, $this->link($connection, $saved) + ['calendar_owned' => true]);
+            $this->record($counts, $entries, 'pushed', $label, $date, $item->id);
+        } catch (RequestException $failure) {
+            if ($remote && in_array($failure->response->status(), [404, 410, 412], true)) {
+                $latest = $this->api->event($connection, $client, $remote['id']) ?? $this->missing($remote['id']);
+                $outcome = $this->conflict($item, $latest, $latest['cancelled'] ? 'removed' : 'changed');
+                $this->record($counts, $entries, $outcome, $label, $date, $item->id);
+
+                return;
+            }
+            $this->record($counts, $entries, 'errors', $label, $date, $item->id, $failure->response->status());
+        } catch (RuntimeException) {
+            $this->record($counts, $entries, 'errors', $label, $date, $item->id);
         }
     }
 

@@ -40,7 +40,8 @@
                                 <button class="button button-secondary" type="submit" name="mode" value="publish">Importer et publier</button>
                             </div>
                         </form>
-                        <p class="connection-note">La publication envoie les interventions locales non facturées de la période et les modifications de celles déjà publiées sur cet agenda.</p>
+                        <p class="connection-note">La publication envoie les interventions locales non facturées de la période et les modifications de celles déjà publiées sur cet agenda. Les interventions marquées « Ne pas publier » ou retirées de l’agenda sont ignorées.</p>
+                        <p class="connection-note"><strong>Sur la période proposée : {{ $pendingPublication }} à publier</strong>@if ($unpublishable), {{ $unpublishable }} incomplète{{ $unpublishable > 1 ? 's' : '' }} pour l’agenda (groupe ou référence manquant)@endif. Vous pouvez aussi publier une intervention seule depuis sa fiche.</p>
                         <form class="calendar-actions" method="POST" action="{{ route('connections.'.$key.'.settings') }}">
                             @csrf @method('PUT')
                             <input type="hidden" name="auto_import" value="0">

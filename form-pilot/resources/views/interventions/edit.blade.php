@@ -20,4 +20,32 @@
         </form>
         <p class="form-help">Libellé calendrier : organisme - groupe - référence module - intitulé. La référence est optionnelle, sauf si l’organisme l’impose.</p>
     </article>
+    @php($state = $intervention->publication_state)
+    <article class="panel form-panel publication-panel">
+        <div class="panel-heading"><div><p class="eyebrow">Agenda</p><h2>Publication</h2></div><span class="badge badge-pub-{{ $state }}">{{ $intervention->publication_label }}</span></div>
+        <p class="muted">{{ \App\Models\Intervention::PUBLICATION_HELP[$state] }}</p>
+        @if ($connections->isEmpty() && in_array($state, ['to_publish', 'excluded', 'to_update', 'to_withdraw', 'published'], true))
+            <p class="form-help">Connectez un agenda dans <a href="{{ route('connections') }}">Connexions</a> pour publier depuis cette fiche.</p>
+        @else
+            <div class="form-actions publication-actions">
+                @if (in_array($state, ['to_publish', 'excluded', 'to_update', 'to_withdraw'], true))
+                    <form method="POST" action="{{ route('interventions.publish', $intervention) }}">
+                        @csrf
+                        @if (! $intervention->calendar_key && $connections->count() > 1)
+                            <label>Agenda<select name="connection" required>@foreach ($connections as $connection)<option value="{{ $connection->id }}">{{ $connection->provider === 'google_calendar' ? 'Google Agenda' : 'Outlook' }}{{ $connection->email ? ' ('.$connection->email.')' : '' }}</option>@endforeach</select></label>
+                        @endif
+                        <button class="button button-primary" type="submit">{{ ['to_update' => 'Publier la modification', 'to_withdraw' => 'Publier l’annulation'][$state] ?? 'Publier dans l’agenda' }}</button>
+                    </form>
+                @endif
+                @if (in_array($state, ['published', 'to_update'], true))
+                    <form method="POST" action="{{ route('interventions.withdraw', $intervention) }}" onsubmit="return confirm('Retirer l’événement de l’agenda ? L’intervention reste prévue dans Form’Pilot.')">@csrf<button class="button button-secondary" type="submit">Retirer de l’agenda</button></form>
+                @elseif (in_array($state, ['to_publish', 'unpublishable'], true))
+                    <form method="POST" action="{{ route('interventions.withdraw', $intervention) }}">@csrf<button class="button button-secondary" type="submit">Ne pas publier</button></form>
+                @endif
+                @if ($state === 'conflict')
+                    <a class="button button-secondary" href="{{ route('connections') }}">Résoudre dans Connexions</a>
+                @endif
+            </div>
+        @endif
+    </article>
 @endsection

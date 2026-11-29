@@ -5,7 +5,7 @@
         <div>
             <p class="eyebrow">Planning intégré</p>
             <h1>Agenda des interventions</h1>
-            <p class="muted">Cliquez sur un créneau libre pour planifier une intervention. Les événements importés apparaîtront ici avec leur source.</p>
+            <p class="muted">Cliquez sur un créneau libre pour planifier une intervention. Chaque intervention indique sa source ou son état de publication dans l’agenda.</p>
         </div>
         <div class="agenda-heading-actions">
             <a class="button button-secondary" href="{{ route('agenda.index', ['week' => $weekStart->copy()->subWeek()->toDateString()]) }}">← Semaine précédente</a>
@@ -48,8 +48,10 @@
                                     <a class="agenda-event agenda-event-{{ $intervention->status }}" href="{{ $intervention->invoiceLine ? route('interventions.index', ['month' => $intervention->scheduled_on->format('Y-m')]) : route('interventions.edit', $intervention) }}" title="{{ $intervention->calendar_label }}">
                                         <strong>{{ substr($intervention->starts_at, 0, 5) }}–{{ substr($intervention->ends_at, 0, 5) }}</strong>
                                         <span>{{ $intervention->calendar_label }}</span>
-                                        @if ($intervention->source !== 'manual')
+                                        @if ($intervention->publication_state === 'imported')
                                             <small>{{ $intervention->source === 'google_calendar' ? 'Google Agenda' : 'Outlook' }}</small>
+                                        @elseif ($intervention->publication_state !== 'local')
+                                            <small class="pub-state pub-state-{{ $intervention->publication_state }}">{{ $intervention->publication_label }}</small>
                                         @endif
                                     </a>
                                 @endforeach
