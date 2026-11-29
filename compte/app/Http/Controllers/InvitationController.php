@@ -16,11 +16,12 @@ use Illuminate\View\View;
 /** Invitation : la personne choisit son mot de passe (aucun mot de passe ne transite par l'administrateur). */
 class InvitationController extends Controller
 {
-    public static function send(User $user): void
+    /** Envoie (ou renvoie) l'invitation ; $by est l'administrateur à l'origine de l'envoi. */
+    public static function send(User $user, ?User $by = null): void
     {
         $token = Password::broker('invitations')->createToken($user);
         $user->notify(new InviteUser($token));
-        AuditLog::record('invitation.sent', $user, $user);
+        AuditLog::record('invitation.sent', $by ?? auth()->user(), $user);
     }
 
     public function show(Request $request, string $token): View
@@ -35,6 +36,14 @@ class InvitationController extends Controller
             'email' => ['required', 'email'],
             'password' => ['required', 'confirmed', PasswordRule::defaults()],
         ]);
+
+        // Une invitation ne sert qu'à choisir un premier mot de passe : jamais à remplacer un mot de passe existant.
+        $invalid = back()->withInput($request->only('email'))
+            ->withErrors(['email' => 'Ce lien d’invitation n’est plus valide. Demandez-en un nouveau à '.config('compte.publisher.email').'.']);
+        $target = User::where('email', $request->input('email'))->first();
+        if (! $target || ! $target->isPendingInvitation()) {
+            return $invalid;
+        }
 
         $accepted = null;
         $status = Password::broker('invitations')->reset(
@@ -51,8 +60,7 @@ class InvitationController extends Controller
         );
 
         if ($status !== Password::PASSWORD_RESET || ! $accepted) {
-            return back()->withInput($request->only('email'))
-                ->withErrors(['email' => 'Ce lien d’invitation n’est plus valide. Demandez-en un nouveau à '.config('compte.publisher.email').'.']);
+            return $invalid;
         }
 
         AuditLog::record('invitation.accepted', $accepted, $accepted);

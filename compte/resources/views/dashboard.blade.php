@@ -19,6 +19,8 @@
                     <span class="tag muted">Bientôt</span>
                 @elseif ($tile['state'] === 'on')
                     <span class="tag {{ $e->status === 'active' ? '' : 'warn' }}">{{ \App\Models\WorkspaceModule::STATUSES[$e->status] }}</span>
+                @elseif ($e)
+                    <span class="tag late">{{ \App\Models\WorkspaceModule::STATUSES[$e->status] ?? $e->status }}</span>
                 @else
                     <span class="tag muted">Non activé</span>
                 @endif

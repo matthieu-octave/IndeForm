@@ -111,7 +111,7 @@ class UserResource extends Resource
                     ->visible(fn (User $r) => $r->isPendingInvitation())
                     ->requiresConfirmation()
                     ->action(function (User $r) {
-                        InvitationController::send($r);
+                        InvitationController::send($r, auth()->user());
                         Notification::make()->title('Invitation renvoyée à '.$r->email)->success()->send();
                     }),
                 Action::make('suspend')->label('Suspendre')->icon(Heroicon::OutlinedNoSymbol)->color('danger')

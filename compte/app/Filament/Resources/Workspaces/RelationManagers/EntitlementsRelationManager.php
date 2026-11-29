@@ -11,6 +11,7 @@ use Filament\Actions\CreateAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
+use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -18,6 +19,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 
 /** Modules activés pour un espace : activer, prolonger, passer en lecture seule, suspendre. */
 class EntitlementsRelationManager extends RelationManager
@@ -61,6 +63,7 @@ class EntitlementsRelationManager extends RelationManager
                     ->using(fn (array $data) => Entitlements::grant(
                         $this->getOwnerRecord(), $data['module_code'], $data['status'], $data['source'],
                         filled($data['ends_at'] ?? null) ? Carbon::parse($data['ends_at']) : null,
+                        auth()->user(),
                     )),
             ])
             ->recordActions([
@@ -68,7 +71,15 @@ class EntitlementsRelationManager extends RelationManager
                     ->visible(fn (WorkspaceModule $r) => $r->ends_at !== null)
                     ->action(function (WorkspaceModule $r) {
                         $base = $r->ends_at->isFuture() ? $r->ends_at : now();
-                        $r->update(['ends_at' => $base->copy()->addDays(30), 'status' => $r->status === 'suspended' || $r->status === 'grace' ? 'active' : $r->status]);
+                        $status = in_array($r->status, ['suspended', 'grace'], true) ? 'active' : $r->status;
+                        try {
+                            Entitlements::assertAllowed($this->getOwnerRecord(), $r->module_code, $status);
+                        } catch (ValidationException $e) {
+                            Notification::make()->danger()->title(collect($e->errors())->flatten()->first())->send();
+
+                            return;
+                        }
+                        $r->update(['ends_at' => $base->copy()->addDays(30), 'status' => $status]);
                         AuditLog::record('modules.changed', auth()->user(), $this->getOwnerRecord());
                     }),
                 EditAction::make()->using(function (Model $record, array $data) {

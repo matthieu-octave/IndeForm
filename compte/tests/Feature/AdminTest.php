@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Actions\CreateAccount;
 use App\Filament\Resources\Users\Pages\CreateUser;
+use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Workspaces\Pages\EditWorkspace;
 use App\Filament\Resources\Workspaces\RelationManagers\EntitlementsRelationManager;
+use App\Models\AuditLog;
 use App\Models\User;
 use App\Notifications\InviteUser;
 use App\Support\Entitlements;
@@ -115,5 +118,47 @@ class AdminTest extends TestCase
             ->callAction(TestAction::make('extend')->table($row));
 
         $this->assertEqualsWithDelta(now()->addDays(35)->timestamp, $row->fresh()->ends_at->timestamp, 5);
+    }
+
+    public function test_extend_cannot_reactivate_studio_without_pilot(): void
+    {
+        $this->actingAs($this->admin);
+        $user = User::factory()->create();
+        Entitlements::grant($user->currentWorkspace, 'pilot');
+        $studio = Entitlements::grant($user->currentWorkspace, 'studio', 'active', 'manual', now()->subDay());
+        $user->currentWorkspace->entitlements()->where('module_code', 'pilot')->update(['status' => 'suspended']);
+        $studio->update(['status' => 'suspended']);
+
+        Livewire::test(EntitlementsRelationManager::class, ['ownerRecord' => $user->currentWorkspace, 'pageClass' => EditWorkspace::class])
+            ->callAction(TestAction::make('extend')->table($studio));
+
+        $this->assertSame('suspended', $studio->fresh()->status);
+    }
+
+    public function test_audit_log_names_the_admin_as_author(): void
+    {
+        Notification::fake();
+        $this->actingAs($this->admin);
+        $user = User::factory()->create();
+
+        Livewire::test(EntitlementsRelationManager::class, ['ownerRecord' => $user->currentWorkspace, 'pageClass' => EditWorkspace::class])
+            ->callAction(TestAction::make('create')->table(), ['module_code' => 'pilot', 'status' => 'active', 'source' => 'manual']);
+
+        $this->assertSame($this->admin->id, AuditLog::where('action', 'modules.changed')->latest('id')->first()->user_id);
+    }
+
+    public function test_changing_the_email_of_a_pending_invitation_sends_a_new_invitation(): void
+    {
+        Notification::fake();
+        $this->actingAs($this->admin);
+        $pending = app(CreateAccount::class)('Invitée', 'faute@example.test', null, 'beta');
+
+        Livewire::test(EditUser::class, ['record' => $pending->uuid])
+            ->fillForm(['email' => 'bonne@example.test'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        Notification::assertSentTo($pending->fresh(), InviteUser::class);
+        $this->assertSame($this->admin->id, AuditLog::where('action', 'invitation.sent')->latest('id')->first()->user_id);
     }
 }

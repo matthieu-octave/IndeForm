@@ -29,7 +29,7 @@ class DashboardTest extends TestCase
         $user = User::factory()->create();
         Entitlements::grant($user->currentWorkspace, 'pilot', 'suspended');
 
-        $this->actingAs($user)->get('/')->assertOk()->assertDontSee('Ouvrir Form’Pilot')->assertDontSee('Administration');
+        $this->actingAs($user)->get('/')->assertOk()->assertDontSee('Ouvrir Form’Pilot')->assertSee('Suspendu')->assertDontSee('Administration');
 
         $user->forceFill(['is_admin' => true])->save();
         $this->get('/')->assertSee('Administration');

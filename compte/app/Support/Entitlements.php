@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\AuditLog;
+use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceModule;
 use Illuminate\Support\Carbon;
@@ -17,7 +18,8 @@ class Entitlements
     /** Délai de lecture seule après la fin d'un essai ou d'un abonnement. */
     public const GRACE_DAYS = 30;
 
-    public static function grant(Workspace $workspace, string $code, string $status = 'active', string $source = 'manual', ?Carbon $endsAt = null): WorkspaceModule
+    /** $by : administrateur à l'origine du changement (null pour une opération automatique). */
+    public static function grant(Workspace $workspace, string $code, string $status = 'active', string $source = 'manual', ?Carbon $endsAt = null, ?User $by = null): WorkspaceModule
     {
         self::assertAllowed($workspace, $code, $status);
 
@@ -25,7 +27,7 @@ class Entitlements
             ['workspace_id' => $workspace->id, 'module_code' => $code],
             ['status' => $status, 'source' => $source, 'starts_at' => now(), 'ends_at' => $endsAt],
         );
-        AuditLog::record('modules.changed', $workspace->owner, $workspace);
+        AuditLog::record('modules.changed', $by, $workspace);
 
         return $row;
     }
@@ -60,8 +62,20 @@ class Entitlements
         $now = now();
         $suspended = WorkspaceModule::where('status', 'grace')->whereNotNull('ends_at')->where('ends_at', '<=', $now)
             ->update(['status' => 'suspended', 'updated_at' => $now]);
-        $grace = WorkspaceModule::whereIn('status', ['trial', 'active'])->whereNotNull('ends_at')->where('ends_at', '<=', $now)
-            ->update(['status' => 'grace', 'ends_at' => $now->copy()->addDays(self::GRACE_DAYS), 'updated_at' => $now]);
+        $grace = 0;
+
+        // La lecture seule court à partir de l'échéance prévue, même si la tâche passe en retard.
+        $expired = WorkspaceModule::whereIn('status', ['trial', 'active'])->whereNotNull('ends_at')->where('ends_at', '<=', $now)->get();
+        foreach ($expired as $row) {
+            $graceEnd = $row->ends_at->copy()->addDays(self::GRACE_DAYS);
+            if ($graceEnd->lessThanOrEqualTo($now)) {
+                $row->update(['status' => 'suspended']);
+                $suspended++;
+            } else {
+                $row->update(['status' => 'grace', 'ends_at' => $graceEnd]);
+                $grace++;
+            }
+        }
 
         return ['grace' => $grace, 'suspended' => $suspended];
     }
