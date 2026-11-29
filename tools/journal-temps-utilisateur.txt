@@ -1,0 +1,19 @@
+2026-10-27|5|Cadrage|Rédiger le besoin initial et arbitrer le socle|Présentation du métier, objectifs agenda et factures, choix Laravel et indications sur le dossier.|Consignes initiales et échanges sur le socle.
+2026-10-27|6|Recette|Tester les clients et le brouillon|Créer un client et un brouillon, examiner la vue Factures et rédiger les demandes de correction.|9 min 38 s entre la livraison locale et le retour de test.
+2026-10-28|1|Pilotage|Demander la remise en route du serveur|Prise en compte des courtes consignes de relance des 28/10, 20/11 et 22/11.|Demandes brèves réparties sur trois jours.
+2026-11-20|3|Cadrage|Lire et répondre au premier cadrage|Distinguer préparation de facturation et outil de facturation.|Fenêtre de 7 min 54 s entre question et réponse.
+2026-11-20|5|Cadrage|Préciser la chaîne de facturation|Lire la proposition, réfléchir à l’usage des outils existants et apporter une réponse.|Fenêtre de 18 min 18 s entre question et réponse.
+2026-11-20|5|Cadrage|Préciser le périmètre fonctionnel|Lire le cadrage agence, agenda, chiffre d’affaires et administration puis répondre.|Fenêtre de 20 min 16 s entre question et réponse.
+2026-11-22|6|Identité|Comparer et choisir les noms|Relire les propositions, préciser le positionnement et arbitrer entre Form’Pilot et Indé’Form.|Série de messages de recherche et de choix.
+2026-11-22|5|Identité|Rassembler les références de marque|Sélectionner les deux logos, joindre les références MOWD et préciser l’évolution souhaitée.|Logos et liens remis dans le fil.
+2026-11-22|9|Interface|Relire l’interface et les pages marketing|Vérifier les espacements et les appels à l’action, préciser la page Indé’Form puis choisir l’accroche.|Retours successifs sur l’application et les deux pages.
+2026-11-24|12|Cadrage|Rédiger les règles d’agenda et de facturation|Rédiger et compléter les règles horaires, le format des libellés, le flux bidirectionnel et la validation.|19 min 36 s entre le plan d’action et la version complète. Les versions successives sont regroupées.
+2026-11-27|7|Cadrage|Arbitrer les modules Indé’Form|Clarifier les rôles de Pilot, Connect, Stats et Studio et demander le cadrage de Studio.|Échange distinct. Inclut arbitrage et rédaction.
+2026-11-28|2|Pilotage|Préparer la reprise autonome|Rédiger les consignes pour avancer en local pendant l’absence.|Message de reprise.
+2026-11-28|1|Outillage|Fermer le processus qui bloque le dossier|Intervenir sur la session locale et confirmer que le renommage peut être retenté.|1 min 17 s entre le diagnostic et la confirmation.
+2026-11-28|4|Déploiement|Fournir les informations d’hébergement et ouvrir N0C|Préciser le sous-domaine et SSH, puis ouvrir la session sur le panneau d’hébergement.|Plusieurs messages de déploiement entre 16 h 54 et 17 h 06 UTC.
+2026-11-28|4|Recette|Créer le compte et reproduire les erreurs|Effectuer les premiers essais de connexion et transmettre les erreurs.|Entre disponibilité HTTPS et signalement des erreurs.
+2026-11-28|8|Recette|Effectuer le contrôle SSH et retester l’accès|Exécuter le contrôle demandé et revenir sur l’écran de connexion jusqu’à la confirmation.|19 min 18 s entre la réponse qui suit le retour SSH et la confirmation de l’accès.
+2026-11-28|2|Interface|Relire l’application après déploiement|Demander la reprise du pied de page et un titre de navigation plus explicite.|Demandes de finition et échange sur les suites.
+2026-11-29|3|Pilotage|Formuler le besoin de suivi du temps|Décrire l’usage du journal pour le prix et demander la prise en compte du temps personnel.|Deux demandes écrites du 29/11.
+2026-11-24||Agenda|Configuration Google Agenda hors du fil|Temps d’intervention sur les réglages externes, si du travail a été effectué.|Durée à renseigner si applicable.
