@@ -1,0 +1,37 @@
+@import url("indeform-core.css");
+
+/*
+ * Indé’Form · habillage des consoles Filament (/admin)
+ * Source unique : shared/indeform-ui/resources/css/indeform-filament.css
+ * Chargé par le hook HEAD_END du panneau (voir IndeformFilament::apply()).
+ * Barre du haut et en-tête de la barre latérale anthracite avec liseré orange, comme l’en-tête de la suite.
+ */
+
+.fi-body { font-family: var(--font); background: var(--canvas); color: var(--ink); }
+.fi-body h1, .fi-header-heading { letter-spacing: -.035em; font-weight: 850; }
+
+/* Barre du haut */
+.fi-topbar { background: var(--nav) !important; color: #e6ebe6; border-bottom: 3px solid var(--orange); box-shadow: 0 6px 18px rgb(18 22 18 / 12%); }
+.fi-topbar .fi-icon-btn { color: #c3cbc4; }
+.fi-topbar .fi-icon-btn:hover { color: #fff; background: rgb(255 255 255 / 8%); }
+.fi-topbar .fi-user-menu-trigger, .fi-topbar .fi-dropdown-trigger { color: #e6ebe6; }
+
+/* En-tête de la barre latérale : même anthracite que la barre du haut */
+.fi-sidebar-header { background: var(--nav) !important; border-bottom: 3px solid var(--orange); box-shadow: none; }
+.fi-sidebar-header .fi-icon-btn { color: #c3cbc4; }
+.fi-sidebar { background: var(--surface); }
+.fi-sidebar-item-active > .fi-sidebar-item-btn, .fi-sidebar-item.fi-active > .fi-sidebar-item-btn { box-shadow: inset 3px 0 0 var(--green); }
+
+/* Logo */
+.fi-logo { display: flex; align-items: center; height: auto !important; }
+.fi-logo .brand { gap: 10px; }
+.fi-logo .brand-product { font-size: 19px; }
+
+/* Sélecteur de modules dans la barre du haut */
+.fi-topbar .if-menu > summary { min-height: 36px; }
+.fi-topbar .if-switcher { margin-inline-end: 8px; }
+.fi-topbar .if-menu-panel { z-index: 50; }
+@media (max-width: 640px) { .fi-topbar .if-switcher > summary span { display: none; } }
+
+/* Composants */
+.fi-section, .fi-ta-ctn, .fi-wi-stats-overview-stat { border-radius: var(--radius) !important; }

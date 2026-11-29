@@ -4,21 +4,23 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Modules') · Form’Studio</title>
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/indeform/indeform.css') }}?v={{ @filemtime(public_path('vendor/indeform/indeform.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ @filemtime(public_path('css/app.css')) }}">
 </head>
 <body>
-<header class="topbar no-print">
-    <a class="brand" href="{{ route('modules.index') }}">Form’Studio <small>une solution Indé’Form</small></a>
-    <nav>
-        @auth
-            <a href="{{ route('modules.index') }}">Bibliothèque</a>
-            <a href="{{ route('templates.index') }}">Modèles de séance</a>
-            <a href="{{ route('account.show') }}">{{ auth()->user()->name }}</a>
-            <form method="post" action="{{ route('logout') }}" class="inline">@csrf
-                <button class="linkbtn">Se déconnecter</button></form>
-        @endauth
-    </nav>
-</header>
+<x-indeform::header
+    class="no-print"
+    module="studio"
+    :home="route('modules.index')"
+    :user="auth()->user()?->name"
+    :account-url="auth()->check() ? route('account.show') : null"
+    :logout-url="auth()->check() ? route('logout') : null"
+>
+    @auth
+        <a href="{{ route('modules.index') }}" @class(['is-active' => request()->routeIs('modules.*', 'sessions.*')])>Bibliothèque</a>
+        <a href="{{ route('templates.index') }}" @class(['is-active' => request()->routeIs('templates.*')])>Modèles de séance</a>
+    @endauth
+</x-indeform::header>
 <main class="page">
     @if (session('status'))
         <div class="flash no-print">{{ session('status') }}</div>
@@ -31,10 +33,9 @@
     @endif
     @yield('content')
 </main>
-<footer class="footer no-print">
-    <span>Form’Studio · {{ config('studio.publisher.trade_name') }}</span>
+<x-indeform::footer class="no-print" module="studio" :publisher="config('studio.publisher.trade_name')">
     <a href="{{ route('legal.notice') }}">Mentions légales</a>
     <a href="{{ route('legal.privacy') }}">Confidentialité</a>
-</footer>
+</x-indeform::footer>
 </body>
 </html>

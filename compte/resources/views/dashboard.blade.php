@@ -3,6 +3,7 @@
 @section('content')
 <div class="head">
     <div>
+        <p class="eyebrow">Portail Indé’Form</p>
         <h1>Bonjour {{ $user->name }}</h1>
         <p class="muted">{{ $workspace?->legal_name ?: $workspace?->name }} · votre espace Indé’Form</p>
     </div>
@@ -14,6 +15,7 @@
         @php($e = $tile['entitlement'])
         <section class="tile {{ $tile['state'] }}">
             <div class="tile-head">
+                <x-indeform::mark :module="$m->code" />
                 <h2>{{ $m->name }}</h2>
                 @if ($tile['state'] === 'soon')
                     <span class="tag muted">Bientôt</span>

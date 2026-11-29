@@ -4,23 +4,29 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Tableau de bord') · Indé’Form</title>
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/indeform/indeform.css') }}?v={{ @filemtime(public_path('vendor/indeform/indeform.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ @filemtime(public_path('css/app.css')) }}">
 </head>
 <body>
-<header class="topbar">
-    <a class="brand" href="{{ route('home') }}">Indé’Form <small>la solution des formateurs indépendants</small></a>
-    <nav>
-        @auth
-            <a href="{{ route('home') }}">Tableau de bord</a>
-            <a href="{{ route('account.show') }}">Mon compte</a>
-            @if (auth()->user()->is_admin)
-                <a href="{{ url('/admin') }}">Administration</a>
-            @endif
-            <form method="post" action="{{ route('logout') }}" class="inline">@csrf
-                <button class="linkbtn">Se déconnecter</button></form>
-        @endauth
-    </nav>
-</header>
+<x-indeform::header
+    module="compte"
+    :home="route('home')"
+    :user="auth()->user()?->name"
+    :account-url="auth()->check() ? route('account.show') : null"
+    :logout-url="auth()->check() ? route('logout') : null"
+>
+    @auth
+        @if (auth()->user()->hasVerifiedEmail())
+            <a href="{{ route('home') }}" @class(['is-active' => request()->routeIs('home')])>Tableau de bord</a>
+            <a href="{{ route('account.show') }}" @class(['is-active' => request()->routeIs('account.*')])>Mon compte</a>
+        @endif
+    @endauth
+    <x-slot:menu>
+        @if (auth()->user()?->is_admin)
+            <li><a class="if-menu-link" href="{{ url('/admin') }}">Administration</a></li>
+        @endif
+    </x-slot:menu>
+</x-indeform::header>
 <main class="page">
     @if (session('status'))
         <div class="flash">{{ session('status') }}</div>
@@ -33,10 +39,9 @@
     @endif
     @yield('content')
 </main>
-<footer class="footer">
-    <span>Indé’Form · {{ config('compte.publisher.trade_name') }}</span>
+<x-indeform::footer module="compte" :publisher="config('compte.publisher.trade_name')">
     <a href="{{ route('legal.notice') }}">Mentions légales</a>
     <a href="{{ route('legal.privacy') }}">Confidentialité</a>
-</footer>
+</x-indeform::footer>
 </body>
 </html>

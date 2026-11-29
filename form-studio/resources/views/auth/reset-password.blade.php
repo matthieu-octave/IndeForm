@@ -1,8 +1,9 @@
 @extends('layouts.app')
 @section('title', 'Nouveau mot de passe')
 @section('content')
-<h1>Choisir un nouveau mot de passe</h1>
-<form class="panel form" method="post" action="{{ route('password.update') }}">
+<article class="panel form-panel">
+    <h1>Choisir un nouveau mot de passe</h1>
+<form class="form" method="post" action="{{ route('password.update') }}">
     @csrf
     <input type="hidden" name="token" value="{{ $token }}">
     <label>Adresse e-mail
@@ -18,4 +19,5 @@
     </label>
     <button class="btn primary">Enregistrer</button>
 </form>
+</article>
 @endsection

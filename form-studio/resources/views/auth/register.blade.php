@@ -1,8 +1,9 @@
 @extends('layouts.app')
 @section('title', 'Créer un compte')
 @section('content')
-<h1>Créer un compte</h1>
-<form class="panel form" method="post" action="{{ route('register') }}">
+<article class="panel form-panel">
+    <h1>Créer un compte</h1>
+<form class="form" method="post" action="{{ route('register') }}">
     @csrf
     <label>Nom
         <input name="name" value="{{ old('name') }}" required autofocus autocomplete="name">
@@ -30,4 +31,5 @@
         <a href="{{ route('login') }}">J’ai déjà un compte</a>
     </div>
 </form>
+</article>
 @endsection
