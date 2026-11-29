@@ -24,6 +24,17 @@ class DashboardTest extends TestCase
             ->assertSee('Compléter votre compte');
     }
 
+    public function test_studio_shows_preview_instead_of_active(): void
+    {
+        $user = User::factory()->create();
+        Entitlements::grant($user->currentWorkspace, 'pilot', 'active');
+        Entitlements::grant($user->currentWorkspace, 'studio', 'active');
+
+        $this->actingAs($user)->get('/')->assertOk()
+            ->assertSee('Ouvrir Form’Studio')
+            ->assertSeeInOrder(['Form’Pilot', 'Actif', 'Form’Studio', 'Preview']);
+    }
+
     public function test_suspended_module_is_not_opened_and_admin_link_is_for_admins_only(): void
     {
         $user = User::factory()->create();

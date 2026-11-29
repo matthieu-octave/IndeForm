@@ -20,7 +20,11 @@
                 @if ($tile['state'] === 'soon')
                     <span class="tag muted">Bientôt</span>
                 @elseif ($tile['state'] === 'on')
-                    <span class="tag {{ $e->status === 'active' ? '' : 'warn' }}">{{ \App\Models\WorkspaceModule::STATUSES[$e->status] }}</span>
+                    @if ($e->status === 'active' && (\Mowd\IndeformUi\Suite::modules()[$m->code]['preview'] ?? false))
+                        <span class="tag info">Preview</span>
+                    @else
+                        <span class="tag {{ $e->status === 'active' ? '' : 'warn' }}">{{ \App\Models\WorkspaceModule::STATUSES[$e->status] }}</span>
+                    @endif
                 @elseif ($e)
                     <span class="tag late">{{ \App\Models\WorkspaceModule::STATUSES[$e->status] ?? $e->status }}</span>
                 @else
