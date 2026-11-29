@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CourseModule;
 use App\Models\SessionTemplate;
+use App\Support\Indeform;
 use App\Support\ModuleExchange;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,7 @@ class AccountController extends Controller
 {
     public function show(Request $request): View
     {
-        return view('account.show', ['user' => $request->user()]);
+        return view('account.show', ['user' => $request->user(), 'indeform' => Indeform::enabled()]);
     }
 
     public function updateProfile(Request $request): RedirectResponse
@@ -65,10 +66,13 @@ class AccountController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
-        $request->validate(
-            ['password' => ['required', 'current_password'], 'confirm' => ['accepted']],
-            ['password.current_password' => 'Mot de passe incorrect.', 'confirm.accepted' => 'Cochez la case pour confirmer la suppression.'],
-        );
+        // En connexion unique, Studio n'a plus de mot de passe : la case à cocher suffit
+        // (l'utilisateur vient de se connecter au Compte Indé'Form).
+        $rules = ['confirm' => ['accepted']];
+        if (! Indeform::enabled()) {
+            $rules['password'] = ['required', 'current_password'];
+        }
+        $request->validate($rules, ['password.current_password' => 'Mot de passe incorrect.', 'confirm.accepted' => 'Cochez la case pour confirmer la suppression.']);
 
         $user = $request->user();
         // Déconnexion d'abord : la déconnexion réécrit le jeton « rester connecté » de l'utilisateur.
@@ -84,6 +88,11 @@ class AccountController extends Controller
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
+        if (Indeform::enabled()) {
+            // Seules les données de Studio sont effacées : le compte Indé'Form, lui, se gère sur le Compte.
+            return redirect()->away(Indeform::accountUrl('compte'));
+        }
 
         return redirect()->route('login')->with('status', 'Votre compte et toutes ses données ont été supprimés.');
     }

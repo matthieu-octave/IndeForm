@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 
 class User extends Authenticatable
 {
@@ -26,6 +27,14 @@ class User extends Authenticatable
         'workspace_id',
     ];
 
+    protected static function booted(): void
+    {
+        // UUID public : celui du Compte Indé'Form quand il est connu, sinon généré (comptes locaux).
+        static::creating(function (User $user) {
+            $user->uuid ??= (string) Str::uuid7();
+        });
+    }
+
     public function workspace(): BelongsTo
     {
         return $this->belongsTo(Workspace::class);
@@ -39,6 +48,8 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'indeform_access_token',
+        'indeform_refresh_token',
     ];
 
     /**
@@ -51,6 +62,9 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'indeform_access_token' => 'encrypted',
+            'indeform_refresh_token' => 'encrypted',
+            'indeform_token_expires_at' => 'datetime',
         ];
     }
 }

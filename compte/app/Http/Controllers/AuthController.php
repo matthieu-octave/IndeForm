@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Actions\CreateAccount;
 use App\Models\AuditLog;
+use App\Models\Module;
+use App\Support\Tokens;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -85,12 +87,54 @@ class AuthController extends Controller
         return redirect()->intended(route('home'));
     }
 
+    /**
+     * Déconnexion globale : ferme la session du Compte, invalide « se souvenir de moi »
+     * et révoque tous les jetons des modules (constaté par chacun en 15 minutes au plus).
+     */
     public function logout(Request $request): RedirectResponse
     {
-        Auth::logout();
+        $this->closeSession($request);
+
+        return redirect()->route('login');
+    }
+
+    /**
+     * GET /deconnexion?retour=<url du module> : appelé par un module après sa propre déconnexion.
+     * Le retour n'est accepté que vers l'adresse d'un module du catalogue (pas de redirection ouverte).
+     */
+    public function logoutFromModule(Request $request): RedirectResponse
+    {
+        if ($request->user()) {
+            $this->closeSession($request);
+        }
+
+        $back = self::safeModuleUrl($request->query('retour'));
+
+        return $back ? redirect()->away($back) : redirect()->route('login')->with('status', 'Vous êtes déconnecté.');
+    }
+
+    public static function safeModuleUrl(mixed $url): ?string
+    {
+        if (! is_string($url) || ! preg_match('#^https?://#i', $url)) {
+            return null;
+        }
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+        $known = Module::whereNotNull('base_url')->pluck('base_url')
+            ->map(fn ($base) => strtolower((string) parse_url($base, PHP_URL_HOST)))->filter();
+
+        return $known->contains($host) ? $url : null;
+    }
+
+    private function closeSession(Request $request): void
+    {
+        $user = $request->user();
+        Auth::guard('web')->logout(); // renouvelle aussi le jeton « se souvenir de moi »
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login');
+        if ($user) {
+            Tokens::revokeAll($user);
+            AuditLog::record('logout', $user);
+        }
     }
 }

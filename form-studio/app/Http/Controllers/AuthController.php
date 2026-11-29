@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\CreateAccount;
+use App\Support\Indeform;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -50,8 +51,12 @@ class AuthController extends Controller
         return redirect()->route('modules.index');
     }
 
-    public function showLogin(): View
+    public function showLogin(Request $request): View|RedirectResponse
     {
+        if (Indeform::enabled()) {
+            return app(IndeformAuthController::class)->login($request);
+        }
+
         return view('auth.login');
     }
 
@@ -73,9 +78,19 @@ class AuthController extends Controller
 
     public function logout(Request $request): RedirectResponse
     {
+        $user = $request->user();
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
+        // Connexion unique : on ferme aussi la session du Compte Indé'Form, qui révoque tous les jetons.
+        if (Indeform::enabled()) {
+            if ($user) {
+                Indeform::forgetTokens($user);
+            }
+
+            return redirect()->away(Indeform::logoutUrl());
+        }
 
         return redirect()->route('login');
     }

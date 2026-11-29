@@ -3,34 +3,51 @@
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CourseModuleController;
+use App\Http\Controllers\IndeformAuthController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ResourceController;
 use App\Http\Controllers\SessionStepController;
 use App\Http\Controllers\SessionTemplateController;
 use App\Http\Controllers\TeachingSessionController;
+use App\Http\Middleware\EnsureIndeformSession;
+use App\Http\Middleware\IndeformOnly;
+use App\Http\Middleware\LocalAuthOnly;
 use Illuminate\Support\Facades\Route;
 
 Route::view('mentions-legales', 'legal.mentions')->name('legal.notice');
 Route::view('confidentialite', 'legal.privacy')->name('legal.privacy');
 
 Route::middleware('guest')->group(function () {
-    Route::get('mot-de-passe-oublie', [PasswordResetController::class, 'request'])->name('password.request');
-    Route::post('mot-de-passe-oublie', [PasswordResetController::class, 'email'])->name('password.email')->middleware('throttle:6,1');
-    Route::get('reinitialiser-mot-de-passe/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
-    Route::post('reinitialiser-mot-de-passe', [PasswordResetController::class, 'update'])->name('password.update')->middleware('throttle:6,1');
     Route::get('connexion', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('connexion', [AuthController::class, 'login'])->middleware('throttle:6,1');
-    Route::get('inscription', [AuthController::class, 'showRegister'])->name('register');
-    Route::post('inscription', [AuthController::class, 'register'])->middleware('throttle:6,1');
+
+    // Connexion locale (AUTH_MODE=local) : retirée quand la connexion unique Indé'Form est active.
+    Route::middleware(LocalAuthOnly::class)->group(function () {
+        Route::get('mot-de-passe-oublie', [PasswordResetController::class, 'request'])->name('password.request');
+        Route::post('mot-de-passe-oublie', [PasswordResetController::class, 'email'])->name('password.email')->middleware('throttle:6,1');
+        Route::get('reinitialiser-mot-de-passe/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
+        Route::post('reinitialiser-mot-de-passe', [PasswordResetController::class, 'update'])->name('password.update')->middleware('throttle:6,1');
+        Route::post('connexion', [AuthController::class, 'login'])->middleware('throttle:6,1');
+        Route::get('inscription', [AuthController::class, 'showRegister'])->name('register');
+        Route::post('inscription', [AuthController::class, 'register'])->middleware('throttle:6,1');
+    });
+
+    // Connexion unique par le Compte Indé'Form (AUTH_MODE=indeform).
+    Route::middleware(IndeformOnly::class)->group(function () {
+        Route::get('auth/indeform', [IndeformAuthController::class, 'redirect'])->name('indeform.redirect');
+        Route::get('auth/indeform/callback', [IndeformAuthController::class, 'callback'])->name('indeform.callback');
+    });
 });
 
-Route::middleware('auth')->group(function () {
-    Route::post('deconnexion', [AuthController::class, 'logout'])->name('logout');
+Route::get('module-non-active', [IndeformAuthController::class, 'unavailable'])->name('indeform.unavailable')->middleware(['auth', IndeformOnly::class]);
+
+Route::post('deconnexion', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
+
+Route::middleware(['auth', EnsureIndeformSession::class])->group(function () {
     Route::redirect('/', '/modules');
 
     Route::get('compte', [AccountController::class, 'show'])->name('account.show');
-    Route::put('compte/profil', [AccountController::class, 'updateProfile'])->name('account.profile');
-    Route::put('compte/mot-de-passe', [AccountController::class, 'updatePassword'])->name('account.password')->middleware('throttle:6,1');
+    Route::put('compte/profil', [AccountController::class, 'updateProfile'])->name('account.profile')->middleware(LocalAuthOnly::class);
+    Route::put('compte/mot-de-passe', [AccountController::class, 'updatePassword'])->name('account.password')->middleware(['throttle:6,1', LocalAuthOnly::class]);
     Route::get('compte/export', [AccountController::class, 'export'])->name('account.export');
     Route::delete('compte', [AccountController::class, 'destroy'])->name('account.destroy')->middleware('throttle:6,1');
 

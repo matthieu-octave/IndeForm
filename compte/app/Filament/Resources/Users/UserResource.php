@@ -10,6 +10,7 @@ use App\Models\AuditLog;
 use App\Models\Module;
 use App\Models\User;
 use App\Models\WorkspaceModule;
+use App\Support\Tokens;
 use App\Support\Usage;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -116,9 +117,10 @@ class UserResource extends Resource
                     }),
                 Action::make('suspend')->label('Suspendre')->icon(Heroicon::OutlinedNoSymbol)->color('danger')
                     ->visible(fn (User $r) => ! $r->isSuspended() && ! $r->is(auth()->user()))
-                    ->requiresConfirmation()->modalDescription('La personne est déconnectée et ne peut plus se connecter. Ses données sont conservées.')
+                    ->requiresConfirmation()->modalDescription('La personne est déconnectée (des modules aussi, en 15 minutes au plus) et ne peut plus se connecter. Ses données sont conservées.')
                     ->action(function (User $r) {
                         $r->forceFill(['suspended_at' => now()])->save();
+                        Tokens::revokeAll($r); // les modules le déconnectent à leur vérification suivante
                         AuditLog::record('user.suspended', auth()->user(), $r);
                     }),
                 Action::make('reactivate')->label('Réactiver')->icon(Heroicon::OutlinedCheckCircle)->color('success')
