@@ -19,7 +19,6 @@ class AccountController extends Controller
         return view('account.show', [
             'user' => $user,
             'workspace' => $user->currentWorkspace,
-            'modules' => config('compte.modules'),
         ]);
     }
 

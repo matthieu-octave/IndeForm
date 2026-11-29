@@ -108,9 +108,16 @@ class AuthTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_home_leads_to_my_account(): void
+    public function test_suspended_accounts_cannot_log_in_and_are_logged_out(): void
     {
-        $this->actingAs(User::factory()->create())->get('/')->assertRedirect('/compte');
+        $user = User::factory()->create(['password' => 'mot-de-passe-solide']);
+        $user->forceFill(['suspended_at' => now()])->save();
+
+        $this->post('/connexion', ['email' => $user->email, 'password' => 'mot-de-passe-solide'])->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        $this->actingAs($user)->get('/compte')->assertRedirect('/connexion');
+        $this->assertGuest();
     }
 
     public function test_accounts_can_be_created_from_the_command_line(): void

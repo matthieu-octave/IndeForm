@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmailVerificationController;
+use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\PasswordResetController;
 use Illuminate\Support\Facades\Route;
 
@@ -14,6 +16,8 @@ Route::middleware('guest')->group(function () {
     Route::post('mot-de-passe-oublie', [PasswordResetController::class, 'email'])->name('password.email')->middleware('throttle:6,1');
     Route::get('reinitialiser-mot-de-passe/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
     Route::post('reinitialiser-mot-de-passe', [PasswordResetController::class, 'update'])->name('password.update')->middleware('throttle:6,1');
+    Route::get('invitation/{token}', [InvitationController::class, 'show'])->name('invitation.show');
+    Route::post('invitation', [InvitationController::class, 'store'])->name('invitation.store')->middleware('throttle:6,1');
     Route::get('connexion', [AuthController::class, 'showLogin'])->name('login');
     Route::post('connexion', [AuthController::class, 'login'])->middleware('throttle:6,1');
     Route::get('inscription', [AuthController::class, 'showRegister'])->name('register');
@@ -28,7 +32,7 @@ Route::middleware('auth')->group(function () {
     Route::post('verifier-email/renvoyer', [EmailVerificationController::class, 'send'])->name('verification.send')->middleware('throttle:6,1');
 
     Route::middleware('verified')->group(function () {
-        Route::redirect('/', '/compte')->name('home');
+        Route::get('/', DashboardController::class)->name('home');
         Route::get('compte', [AccountController::class, 'show'])->name('account.show');
         Route::put('compte/profil', [AccountController::class, 'updateProfile'])->name('account.profile');
         Route::put('compte/espace', [AccountController::class, 'updateWorkspace'])->name('account.workspace');

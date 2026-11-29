@@ -71,8 +71,14 @@ class AuthController extends Controller
             return back()->withErrors(['email' => 'Identifiants incorrects.'])->onlyInput('email');
         }
 
-        $request->session()->regenerate();
         $user = $request->user();
+        if ($user->isSuspended()) {
+            Auth::logout();
+
+            return back()->withErrors(['email' => 'Ce compte est suspendu. Contactez '.config('compte.publisher.email').'.'])->onlyInput('email');
+        }
+
+        $request->session()->regenerate();
         $user->forceFill(['last_login_at' => now()])->save();
         AuditLog::record('login', $user);
 

@@ -1,6 +1,6 @@
 # Compte Indé’Form
 
-Le socle commun de la suite Indé’Form : comptes, espaces de travail, et bientôt connexion unique (OAuth) pour tous les modules.
+Le point d’entrée de la suite Indé’Form : comptes, espaces de travail, tableau de bord des modules, console d’administration, et bientôt connexion unique (OAuth) pour tous les modules.
 Spécification : [`docs/spec-compte-indeform.md`](../docs/spec-compte-indeform.md). En ligne (cible) : https://compte-indeform.mowd.fr
 
 ## Lot A (ce dossier)
@@ -10,7 +10,17 @@ Spécification : [`docs/spec-compte-indeform.md`](../docs/spec-compte-indeform.m
 - Tables `users`, `workspaces`, `workspace_user`, `audit_logs` ; **UUID v7** publics, identifiants entiers jamais exposés.
 - Journal d’audit (connexions, échecs, mots de passe, e-mails, créations de comptes), purgé après 1 an.
 
-À venir : Passport et `/api/v1/me` (lot B), console Filament (lot B bis), organismes et groupes (lot C), Studio branché (lot D), export et suppression (lot E).
+## Tableau de bord et console d’administration
+- **Tableau de bord** (`/`) : une tuile par module (Pilot, Studio, puis Stats, Quali, Connect) avec son statut, la date de fin d’accès et un bouton « Ouvrir ». Les chiffres clés de chaque module s’y afficheront quand les modules seront reliés (lot B).
+- **Console Filament** (`/admin`, comptes `is_admin` uniquement) :
+  - Comptes : créer un compte de bêta ou d’essai (modules, date de fin, note) avec **e-mail d’invitation** valable 7 jours, renvoyer l’invitation, suspendre / réactiver, dernière connexion et nombre de connexions sur 30 jours.
+  - Espaces et modules : activer un module, changer son statut, **prolonger de 30 jours**. Règle : Studio exige Pilot (sauf compte interne).
+  - Journal d’audit.
+  - Vue d’ensemble : comptes, actifs sur 30 jours, taille de la base, place prise par les sauvegardes.
+- Tâche quotidienne (2 h 30) : un essai ou un accès arrivé à échéance passe en **lecture seule 30 jours**, puis est suspendu.
+- Les adresses des modules se règlent dans la table `modules` (`base_url`).
+
+À venir : Passport et `/api/v1/me` (lot B), organismes et groupes (lot C), Studio branché (lot D), export et suppression (lot E).
 
 ## En local
 ```
