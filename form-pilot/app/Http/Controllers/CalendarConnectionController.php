@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\CalendarConflict;
 use App\Models\CalendarConnection;
 use App\Models\CalendarSyncRun;
+use App\Models\Intervention;
 use App\Services\CalendarSyncService;
 use App\Services\GoogleCalendarOAuthService;
 use App\Services\OutlookCalendarOAuthService;
@@ -25,7 +26,14 @@ class CalendarConnectionController extends Controller
 
     public function index(Request $request)
     {
+        $from = now()->subMonthNoOverflow()->startOfMonth();
+        $to = now()->addMonthsNoOverflow(2)->endOfMonth();
+        $states = Intervention::forUser($request->user()->id)->with(['client', 'invoiceLine', 'calendarConflict'])
+            ->scheduledBetween($from, $to)->get()->countBy('publication_state');
+
         return view('connections', [
+            'pendingPublication' => $states->only(['to_publish', 'to_update', 'to_withdraw'])->sum(),
+            'unpublishable' => $states->get('unpublishable', 0),
             'providers' => [
                 'google' => ['label' => 'Google Agenda', 'icon' => 'G', 'configured' => $this->google->isConfigured()],
                 'outlook' => ['label' => 'Outlook', 'icon' => 'M', 'configured' => $this->outlook->isConfigured()],
@@ -33,8 +41,8 @@ class CalendarConnectionController extends Controller
             'connections' => CalendarConnection::forUser($request->user()->id)->get()->keyBy('provider'),
             'runs' => CalendarSyncRun::forUser($request->user()->id)->latest('id')->paginate(12),
             'conflicts' => CalendarConflict::forUser($request->user()->id)->with('intervention.client')->whereNull('resolved_at')->latest('id')->get(),
-            'defaultSyncFrom' => now()->subMonthNoOverflow()->startOfMonth()->toDateString(),
-            'defaultSyncTo' => now()->addMonthsNoOverflow(2)->endOfMonth()->toDateString(),
+            'defaultSyncFrom' => $from->toDateString(),
+            'defaultSyncTo' => $to->toDateString(),
         ]);
     }
 

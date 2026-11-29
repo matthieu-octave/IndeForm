@@ -5,6 +5,7 @@ use App\Http\Controllers\CalendarConnectionController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InterventionController;
+use App\Http\Controllers\InterventionPublicationController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\SessionController;
 use Illuminate\Support\Facades\Route;
@@ -22,6 +23,8 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::resource('clients', ClientController::class)->except(['show', 'create']);
     Route::get('/agenda', [InterventionController::class, 'calendar'])->name('agenda.index');
     Route::resource('interventions', InterventionController::class)->except(['show', 'create']);
+    Route::post('/interventions/{intervention}/publier', [InterventionPublicationController::class, 'publish'])->name('interventions.publish');
+    Route::post('/interventions/{intervention}/retirer', [InterventionPublicationController::class, 'withdraw'])->name('interventions.withdraw');
     Route::post('/interventions/validate-pending', [InterventionController::class, 'validatePending'])->name('interventions.validate-pending');
     Route::resource('invoices', InvoiceController::class)->only(['index', 'show', 'store', 'destroy']);
     Route::get('/invoices/{invoice}/export', [InvoiceController::class, 'export'])->name('invoices.export');
