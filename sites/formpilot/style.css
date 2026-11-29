@@ -26,11 +26,6 @@ a { color: inherit; }
 .site-header { position: sticky; z-index: 20; top: 0; border-bottom: 3px solid var(--orange); background: rgb(23 26 23 / 96%); backdrop-filter: blur(14px); }
 .header-inner { display: flex; width: var(--shell); min-height: 82px; margin: 0 auto; align-items: center; justify-content: space-between; gap: 28px; }
 .brand { display: inline-flex; align-items: center; gap: 12px; color: var(--white); text-decoration: none; }
-.brand-mark { position: relative; display: block; width: 42px; height: 42px; flex: 0 0 42px; overflow: hidden; border-radius: 12px; background: var(--orange); }
-.brand-mark b, .brand-mark i { position: absolute; z-index: 1; line-height: 1; font-style: normal; }
-.brand-mark b { top: 6px; left: 8px; color: var(--white); font-size: 23px; font-weight: 850; letter-spacing: -.12em; }
-.brand-mark i { right: 7px; bottom: 6px; color: var(--green-dark); font-size: 20px; font-weight: 900; letter-spacing: -.12em; }
-.brand-mark::after { position: absolute; right: -6px; bottom: 11px; width: 27px; height: 5px; border-radius: 999px; background: var(--green); content: ""; transform: rotate(-40deg); }
 .brand-copy { display: grid; gap: 2px; }
 .brand-product { color: var(--white); font-size: 1.3rem; font-weight: 850; letter-spacing: -.05em; line-height: 1; }
 .brand-product span { color: var(--orange); }
@@ -99,7 +94,7 @@ h3 { margin-bottom: 11px; font-size: 1.35rem; font-weight: 850; letter-spacing: 
 .indeform-section { display: grid; padding: 108px 0; grid-template-columns: 90px minmax(0, 1fr) auto; align-items: center; gap: 38px; }.indeform-section h2 { max-width: 690px; }.indeform-section p:not(.eyebrow) { max-width: 690px; color: var(--muted); }.indeform-section p:last-of-type { margin-bottom: 0; }.indeform-mark { display: grid; position: relative; width: 76px; height: 76px; place-items: center; border-radius: 22px; background: var(--orange); color: var(--white); font-size: 2.1rem; font-weight: 850; letter-spacing: -.2em; }.indeform-mark span { z-index: 1; transform: translateX(-9px); }.indeform-mark b { z-index: 1; color: var(--green-dark); transform: translate(8px, 8px); }.indeform-mark::after { position: absolute; right: 5px; bottom: 23px; width: 48px; height: 8px; border-radius: 999px; background: var(--green); content: ""; transform: rotate(-40deg); }
 
 .final-cta { padding: 70px 0; background: var(--orange); }.final-cta-inner { display: flex; align-items: center; justify-content: space-between; gap: 42px; }.final-cta .eyebrow { color: #775019; }.final-cta h2 { max-width: 690px; margin-bottom: 12px; }.final-cta p:last-child { max-width: 640px; margin-bottom: 0; color: #5d491d; }.final-cta .button-primary { background: var(--nav); color: var(--white); box-shadow: none; }.final-cta .button-primary:hover { background: var(--green-dark); }
-.site-footer { padding: 31px 0; background: var(--nav); color: #d7ddd8; }.footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 28px; }.footer-brand .brand-mark { width: 33px; height: 33px; flex-basis: 33px; border-radius: 10px; }.footer-brand .brand-mark b { top: 5px; left: 7px; font-size: 18px; }.footer-brand .brand-mark i { right: 6px; bottom: 5px; font-size: 16px; }.footer-brand .brand-mark::after { right: -6px; bottom: 9px; width: 23px; height: 4px; }.footer-brand .brand-product { font-size: 1.03rem; }.footer-brand .brand-solution { font-size: .53rem; }.site-footer p { margin: 0; color: #b8c2ba; font-size: .76rem; }.site-footer p a { color: var(--orange); font-weight: 800; }
+.site-footer { padding: 31px 0; background: var(--nav); color: #d7ddd8; }.footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 28px; }.footer-brand .brand-product { font-size: 1.03rem; }.footer-brand .brand-solution { font-size: .53rem; }.site-footer p { margin: 0; color: #b8c2ba; font-size: .76rem; }.site-footer p a { color: var(--orange); font-weight: 800; }
 :focus-visible { outline: 3px solid rgb(241 146 36 / 52%); outline-offset: 3px; }
 
 @media (max-width: 980px) {
@@ -113,7 +108,7 @@ h3 { margin-bottom: 11px; font-size: 1.35rem; font-weight: 850; letter-spacing: 
 
 @media (max-width: 720px) {
     :root { --shell: min(100% - 36px, 1160px); }
-    .site-header { position: relative; }.header-inner { min-height: 72px; }.main-nav { display: none; }.brand-mark { width: 38px; height: 38px; flex-basis: 38px; }.brand-mark b { top: 6px; left: 7px; font-size: 21px; }.brand-mark i { right: 6px; bottom: 5px; font-size: 18px; }.brand-product { font-size: 1.13rem; }.brand-solution { font-size: .55rem; }
+    .site-header { position: relative; }.header-inner { min-height: 72px; }.main-nav { display: none; }.brand-product { font-size: 1.13rem; }.brand-solution { font-size: .55rem; }
     .hero { padding: 58px 0 64px; gap: 38px; }h1 { font-size: clamp(2.55rem, 13vw, 3.65rem); }.hero-lead { font-size: 1.03rem; }
     .product-stage { min-height: 366px; }.app-window { top: 14px; right: 0; left: 5px; }.app-content { padding: 15px; }.app-topbar { min-height: 46px; padding: 0 14px; }.kpi { padding: 9px; }.kpi span { font-size: .51rem; }.kpi strong { font-size: .88rem; }.app-panel { padding: 9px; }.session-row { grid-template-columns: 31px 1fr; }.session-row em { display: none; }.floating-prep { right: -3px; bottom: 1px; width: 207px; padding: 12px; }.floating-calendar { bottom: 70px; left: -2px; }
     .context-band { padding: 65px 0; }.context-grid, .section-heading, .feature-grid, .workflow-grid, .roadmap-strip { grid-template-columns: 1fr; gap: 22px; }.audience-tags { grid-column: auto; }.essentials, .workflow-section, .indeform-section { padding: 72px 0; }.section-heading { margin-bottom: 30px; }.feature-card { min-height: 0; padding: 24px; }.feature-icon { margin-bottom: 26px; }.roadmap-strip { padding: 18px; }.roadmap-strip div { align-items: flex-start; flex-direction: column; gap: 8px; }
@@ -121,3 +116,14 @@ h3 { margin-bottom: 11px; font-size: 1.35rem; font-weight: 850; letter-spacing: 
 }
 
 @media (max-width: 410px) { .hero-actions .button { width: 100%; }.product-stage { min-height: 338px; }.floating-calendar { display: none; }.floating-prep { width: 190px; }.kpi-grid { gap: 5px; }.app-intro strong { font-size: 1.08rem; } }
+/* Monogramme commun (identique à shared/indeform-ui) : deux lettres serrées, la seconde décalée vers le bas, trait vert en coin. */
+.brand-mark { position:relative; display:flex; align-items:center; justify-content:center; box-sizing:border-box; flex:0 0 42px; width:42px; height:42px; padding:0 3px 3px 0; overflow:hidden; border-radius:12px; background:var(--orange); color:var(--white); }
+.brand-mark b, .brand-mark i { position:relative; z-index:1; line-height:1; font-style:normal; font-weight:900; letter-spacing:-.04em; }
+.brand-mark b { margin-top:-8px; font-size:23px; }
+.brand-mark i { margin:0 0 -8px -1px; color:var(--green-dark); font-size:20px; }
+.brand-mark::after { position:absolute; right:-6px; bottom:9px; width:24px; height:5px; border-radius:999px; background:var(--green); content:""; transform:rotate(-40deg); }
+.footer-brand .brand-mark { width:33px; height:33px; flex-basis:33px; padding:0 2px 2px 0; border-radius:10px; }
+.footer-brand .brand-mark b { margin-top:-6px; font-size:18px; }
+.footer-brand .brand-mark i { margin-bottom:-6px; font-size:16px; }
+.footer-brand .brand-mark::after { right:-6px; bottom:7px; width:19px; height:4px; }
+@media (max-width:720px) { .brand-mark { width:38px; height:38px; flex-basis:38px; } .brand-mark b { margin-top:-7px; font-size:21px; } .brand-mark i { margin-bottom:-7px; font-size:18px; } }
