@@ -2,7 +2,6 @@
 
 use App\Actions\CreateAccount;
 use App\Models\User;
-use App\Models\Workspace;
 use App\Support\Indeform;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -62,30 +61,55 @@ Artisan::command('studio:export-accounts', function () {
     return 0;
 })->purpose('Exporter les comptes Studio (avec le hash des mots de passe) pour le Compte Indé’Form');
 
-Artisan::command('studio:link-accounts {file : fichier correspondances.json produit par compte:import-studio}', function () {
+Artisan::command('studio:link-accounts {file : fichier correspondances.json produit par compte:import-studio ou compte:merge-accounts} {--fusionner : si le compte ou l’espace cible existe déjà ici, y verser les données au lieu de s’arrêter}', function () {
     $data = json_decode((string) @file_get_contents($this->argument('file')), true);
     if (! is_array($data['users'] ?? null)) {
         $this->error('Fichier de correspondances illisible.');
 
         return 1;
     }
+    $merge = (bool) $this->option('fusionner');
 
-    DB::transaction(function () use ($data) {
-        foreach (['users' => User::class, 'workspaces' => Workspace::class] as $key => $model) {
+    // Les espaces d'abord : une fusion d'espaces y déplace aussi les comptes, avant qu'on traite ceux-ci.
+    DB::transaction(function () use ($data, $merge) {
+        foreach (['workspaces' => 'workspaces', 'users' => 'users'] as $key => $table) {
             foreach ($data[$key] ?? [] as $old => $new) {
                 if ($old === $new) {
                     continue;
                 }
-                if ($model::where('uuid', $new)->exists()) {
-                    $this->warn("{$key} : {$new} existe déjà dans Studio, {$old} n’a pas été relié.");
+                $oldId = DB::table($table)->where('uuid', $old)->value('id');
+                $newId = DB::table($table)->where('uuid', $new)->value('id');
+                if (! $oldId) {
+                    $this->info("{$key} : {$old} introuvable ici, rien à faire.");
 
                     continue;
                 }
-                $updated = $model::where('uuid', $old)->update(['uuid' => $new]);
-                $this->info("{$key} : {$old} → {$new}".($updated ? '' : ' (introuvable)'));
+                if (! $newId) {
+                    DB::table($table)->where('id', $oldId)->update(['uuid' => $new]);
+                    $this->info("{$key} : {$old} → {$new}");
+
+                    continue;
+                }
+                if (! $merge) {
+                    $this->warn("{$key} : {$new} existe déjà dans Studio, {$old} n’a pas été relié (relancer avec --fusionner pour y verser les données).");
+
+                    continue;
+                }
+                if ($key === 'workspaces') {
+                    // Toutes les données d'un espace sont rattachées par workspace_id (séances, étapes et supports suivent leur module).
+                    $modules = DB::table('course_modules')->where('workspace_id', $oldId)->update(['workspace_id' => $newId]);
+                    $templates = DB::table('session_templates')->where('workspace_id', $oldId)->update(['workspace_id' => $newId]);
+                    DB::table('users')->where('workspace_id', $oldId)->update(['workspace_id' => $newId]);
+                    DB::table('workspaces')->where('id', $oldId)->delete();
+                    $this->info("espace {$old} fusionné dans {$new} : {$modules} module(s) et {$templates} modèle(s) déplacés.");
+                } else {
+                    DB::table('sessions')->where('user_id', $oldId)->delete();
+                    DB::table('users')->where('id', $oldId)->delete();
+                    $this->info("compte {$old} supprimé : ses données sont désormais sur le compte {$new}.");
+                }
             }
         }
     });
 
     return 0;
-})->purpose('Relier les comptes Studio aux comptes Indé’Form qui existaient déjà (même adresse e-mail)');
+})->purpose('Relier les comptes Studio aux comptes Indé’Form (après une reprise ou une fusion de comptes)');

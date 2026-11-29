@@ -71,5 +71,31 @@ Puis `php artisan config:cache`.
 ### Retour arrière (pendant 2 semaines)
 `AUTH_MODE=local` dans le `.env` de Studio, puis `php artisan config:cache` : l’ancienne connexion par mot de passe revient, rien n’est perdu. La colonne `password` de Studio sera supprimée plus tard, une fois la connexion unique éprouvée.
 
+## Réunir deux comptes en un seul
+Cas typique : un compte créé sur le Compte (par exemple le compte administrateur) et un compte repris de Studio avec une autre adresse. Le compte **gardé** conserve son adresse, son mot de passe, son type et ses droits d’administration ; le **doublon** est supprimé (suppression douce, son adresse est libérée et notée dans la fiche) et toutes ses données Studio passent sur le compte gardé.
+
+```bash
+# 0. Sauvegardes
+bash ~/apps/compte-src/compte/backup.sh
+bash ~/apps/form-studio-src/form-studio/backup.sh
+
+# 1. Mise à jour du code des deux côtés
+cd ~/apps/compte-src && git pull origin main && bash compte/deploy.sh
+cd ~/apps/form-studio-src && git pull origin main && bash form-studio/deploy.sh
+
+# 2. Sur le Compte : fusion (résumé affiché, confirmation demandée)
+cd ~/apps/compte-src/compte
+php artisan compte:merge-accounts <adresse-du-doublon> <adresse-du-compte-gardé> --correspondances=$HOME/fusion.json
+
+# 3. Sur Studio : rattacher les données au compte gardé
+cd ~/apps/form-studio-src/form-studio
+php artisan studio:link-accounts $HOME/fusion.json --fusionner
+rm $HOME/fusion.json
+```
+- Les accès aux modules du doublon passent sur l’espace gardé ; si les deux espaces ont le même module, le statut le plus large l’emporte (actif > essai > lecture seule > suspendu > résilié).
+- Les jetons du doublon sont révoqués : s’il était ouvert quelque part, il est déconnecté dans les 15 minutes.
+- Sur Studio, si le compte gardé n’y est encore jamais entré, le compte Studio prend simplement ses identifiants ; s’il y est déjà entré (espace vide créé à la première connexion), modules et modèles sont versés dans son espace et l’ancien compte Studio est supprimé. Relancer la commande ne fait rien de plus.
+- Ensuite, se connecter à Studio avec le compte gardé : on y retrouve ses modules. L’adresse libérée peut devenir celle du compte gardé via « Mon compte ».
+
 ## Brancher un autre module
 `php artisan compte:client-oauth pilot` (ou `stats`, `quali`…), puis suivre la fiche d’intégration du module. Pour Form’Pilot : `/mnt/project-files/notes/integration-pilot-connexion-unique.md` (dossier du projet) et la spec § 10.
