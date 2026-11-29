@@ -2,11 +2,14 @@
 
 namespace App\Providers;
 
+use App\Models\OAuthClient;
+use Carbon\CarbonInterval;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Passport\Passport;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -17,6 +20,20 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Connexion unique des modules (OAuth 2, spec § 4).
+        Passport::useClientModel(OAuthClient::class);
+        Passport::tokensCan([
+            'profile' => 'Votre identité, votre espace de travail et vos modules',
+            'organisms:read' => 'Lire vos organismes',
+            'organisms:write' => 'Créer et modifier vos organismes',
+            'groups:read' => 'Lire vos groupes',
+            'groups:write' => 'Créer et modifier vos groupes',
+            'events:read' => 'Lire le journal des changements (modules uniquement)',
+        ]);
+        Passport::tokensExpireIn(CarbonInterval::hour());
+        Passport::refreshTokensExpireIn(CarbonInterval::days(30));
+        Passport::authorizationView('oauth.authorize');
+
         // Mots de passe : 10 caractères minimum ; en production, refus des mots de passe connus dans des fuites.
         Password::defaults(function () {
             $rule = Password::min(10);

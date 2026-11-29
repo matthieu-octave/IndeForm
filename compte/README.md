@@ -1,6 +1,6 @@
 # Compte Indé’Form
 
-Le point d’entrée de la suite Indé’Form : comptes, espaces de travail, tableau de bord des modules, console d’administration, et bientôt connexion unique (OAuth) pour tous les modules.
+Le point d’entrée de la suite Indé’Form : comptes, espaces de travail, tableau de bord des modules, console d’administration, et connexion unique (OAuth) pour tous les modules.
 Spécification : [`docs/spec-compte-indeform.md`](../docs/spec-compte-indeform.md). En ligne (cible) : https://compte-indeform.mowd.fr
 
 ## Lot A (ce dossier)
@@ -20,7 +20,10 @@ Spécification : [`docs/spec-compte-indeform.md`](../docs/spec-compte-indeform.m
 - Tâche quotidienne (2 h 30) : un essai ou un accès arrivé à échéance passe en **lecture seule 30 jours**, puis est suspendu.
 - Les adresses des modules se règlent dans la table `modules` (`base_url`).
 
-À venir : Passport et `/api/v1/me` (lot B), organismes et groupes (lot C), Studio branché (lot D), export et suppression (lot E).
+## Connexion unique (lot B)
+Laravel Passport, `GET /api/v1/me`, déconnexion globale, reprise des comptes de Form’Studio. Mise en service pas à pas : [`docs/connexion-unique.md`](../docs/connexion-unique.md).
+
+À venir : organismes et groupes (lot C), export et suppression (lot E).
 
 ## En local
 ```

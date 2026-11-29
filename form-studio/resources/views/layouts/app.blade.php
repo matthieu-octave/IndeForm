@@ -22,6 +22,10 @@
     @endauth
 </x-indeform::header>
 <main class="page">
+    @if (auth()->check() && session('indeform.module_status') === 'grace')
+        <div class="flash error-box no-print" role="status">Votre abonnement Form’Studio est terminé : vos données restent consultables et exportables pendant 30 jours, mais ne peuvent plus être modifiées.
+            <a href="{{ \App\Support\Indeform::accountUrl('compte') }}">Gérer mon abonnement</a></div>
+    @endif
     @if (session('status'))
         <div class="flash no-print">{{ session('status') }}</div>
     @endif

@@ -11,6 +11,9 @@ use Illuminate\Support\Facades\Route;
 Route::view('mentions-legales', 'legal.mentions')->name('legal.notice');
 Route::view('confidentialite', 'legal.privacy')->name('legal.privacy');
 
+// Déconnexion demandée par un module (connexion unique) : connecté ou non, puis retour au module.
+Route::get('deconnexion', [AuthController::class, 'logoutFromModule'])->name('logout.module');
+
 Route::middleware('guest')->group(function () {
     Route::get('mot-de-passe-oublie', [PasswordResetController::class, 'request'])->name('password.request');
     Route::post('mot-de-passe-oublie', [PasswordResetController::class, 'email'])->name('password.email')->middleware('throttle:6,1');

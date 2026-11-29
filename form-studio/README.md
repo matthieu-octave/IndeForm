@@ -31,4 +31,6 @@ php artisan test
 
 Déploiement sur hébergement mutualisé : voir `../docs/deploiement-planethoster.md`.
 
+Connexion unique par le Compte Indé’Form (`AUTH_MODE=indeform`) : mise en service et retour arrière dans [`../docs/connexion-unique.md`](../docs/connexion-unique.md).
+
 Laravel 12, SQLite, Blade. Charte : orange `#F19224`, vert `#0A9650`, anthracite `#121416`.
