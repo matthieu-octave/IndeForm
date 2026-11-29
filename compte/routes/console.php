@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceModule;
 use App\Support\Entitlements;
+use App\Support\Tokens;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -128,6 +129,98 @@ Artisan::command('compte:import-studio {file} {--correspondances=correspondances
 
     return 0;
 })->purpose('Importer les comptes exportés de Form’Studio (mêmes UUID, mêmes mots de passe)');
+
+/*
+ * Fusion de deux comptes (par exemple un compte repris de Studio et un compte créé sur le Compte).
+ * Le compte « gardé » conserve son adresse, son mot de passe, son type et ses droits d'administration.
+ * Les accès aux modules du doublon passent sur l'espace gardé (le meilleur statut l'emporte), ses jetons
+ * sont révoqués, puis le doublon et son espace sont supprimés (suppression douce, adresse libérée).
+ * La correspondance des UUID est écrite dans --correspondances, à passer à
+ * « php artisan studio:link-accounts <fichier> --fusionner » sur Studio pour y rattacher les données.
+ */
+Artisan::command('compte:merge-accounts {doublon : adresse du compte à supprimer} {garde : adresse du compte à garder} {--correspondances=correspondances.json} {--force : ne pas demander de confirmation}', function () {
+    $duplicate = User::firstWhere('email', $this->argument('doublon'));
+    $keeper = User::firstWhere('email', $this->argument('garde'));
+    if (! $duplicate || ! $keeper) {
+        $this->error('Compte introuvable : '.(! $duplicate ? $this->argument('doublon') : $this->argument('garde')).'.');
+
+        return 1;
+    }
+    if ($duplicate->is($keeper)) {
+        $this->error('Les deux adresses désignent le même compte.');
+
+        return 1;
+    }
+    $from = $duplicate->currentWorkspace;
+    $into = $keeper->currentWorkspace;
+    if (! $into) {
+        $this->error("{$keeper->email} n’a pas d’espace de travail.");
+
+        return 1;
+    }
+    if ($from && $from->users()->where('users.id', '!=', $duplicate->id)->exists()) {
+        $this->error("L’espace de {$duplicate->email} a d’autres membres : fusion refusée.");
+
+        return 1;
+    }
+
+    $this->line("Compte gardé : {$keeper->email} ({$keeper->account_type}".($keeper->is_admin ? ', administrateur' : '').", espace « {$into->name} »)");
+    $this->line("Compte supprimé : {$duplicate->email} ({$duplicate->account_type}".($from ? ", espace « {$from->name} »" : '').')');
+    if ($duplicate->is_admin && ! $keeper->is_admin) {
+        $this->warn('Le compte supprimé est administrateur, le compte gardé ne l’est pas : les droits d’administration ne sont pas transférés.');
+    }
+    if (! $this->option('force') && ! $this->confirm('Confirmer la fusion ?')) {
+        $this->line('Fusion annulée.');
+
+        return 1;
+    }
+
+    // Plus le rang est élevé, plus l'accès est large.
+    $rank = fn (?string $status) => array_search($status, ['cancelled', 'suspended', 'grace', 'trial', 'active'], true);
+    $moved = [];
+
+    DB::transaction(function () use ($duplicate, $keeper, $from, $into, $rank, &$moved) {
+        foreach ($from?->entitlements()->get() ?? [] as $entitlement) {
+            $existing = $into->entitlements()->firstWhere('module_code', $entitlement->module_code);
+            if (! $existing) {
+                $entitlement->forceFill(['workspace_id' => $into->id])->save();
+                $moved[] = $entitlement->module_code;
+
+                continue;
+            }
+            if ($rank($entitlement->status) > $rank($existing->status)) {
+                $existing->fill($entitlement->only(['status', 'source', 'starts_at', 'ends_at']))->save();
+                $moved[] = $entitlement->module_code;
+            }
+            $entitlement->delete();
+        }
+        if ($moved) {
+            AuditLog::record('modules.changed', $keeper, $into);
+        }
+
+        Tokens::revokeAll($duplicate);
+        DB::table('invitation_tokens')->where('email', $duplicate->email)->delete();
+
+        // L'adresse est libérée (elle pourra devenir celle du compte gardé) ; l'ancienne reste dans la note.
+        $note = trim(($duplicate->admin_note ? $duplicate->admin_note."\n" : '').'Fusionné le '.now()->format('d/m/Y')." dans {$keeper->email} (ancienne adresse : {$duplicate->email}).");
+        $duplicate->forceFill(['email' => 'fusionne-'.$duplicate->id.'@invalid.local', 'admin_note' => $note, 'current_workspace_id' => null])->save();
+        AuditLog::record('account.merged', $keeper, $duplicate);
+        $duplicate->delete();
+        if ($from) {
+            $from->users()->detach();
+            $from->delete();
+        }
+    });
+
+    $map = ['users' => [$duplicate->uuid => $keeper->uuid], 'workspaces' => $from ? [$from->uuid => $into->uuid] : []];
+    file_put_contents($this->option('correspondances'), json_encode($map, JSON_PRETTY_PRINT));
+
+    $this->info("Fusion faite : {$this->argument('doublon')} est supprimé, tout passe sur {$keeper->email}.");
+    $this->line($moved ? 'Accès repris : '.implode(', ', $moved).'.' : 'Aucun accès à reprendre : l’espace gardé avait déjà les mêmes.');
+    $this->warn('Copiez '.$this->option('correspondances').' sur Studio et lancez « php artisan studio:link-accounts '.$this->option('correspondances').' --fusionner ».');
+
+    return 0;
+})->purpose('Réunir deux comptes en un seul (le doublon est supprimé, ses accès passent sur le compte gardé)');
 
 /*
  * Client OAuth d'un module (connexion unique, spec § 4.1) : confidentiel, PKCE, sans écran de consentement,
