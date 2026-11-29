@@ -3,6 +3,7 @@
 use App\Actions\CreateAccount;
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Support\Entitlements;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Validator;
@@ -43,3 +44,6 @@ Artisan::command('compte:create-user {email} {--name=} {--type=internal : custom
 
 // Journal d'audit conservé 1 an.
 Schedule::call(fn () => AuditLog::where('created_at', '<', now()->subYear())->delete())->daily()->name('purge-audit-logs');
+
+// Fin des essais et abonnements : lecture seule pendant 30 jours, puis suspension.
+Schedule::call(fn () => Entitlements::expire())->dailyAt('02:30')->name('expire-entitlements');

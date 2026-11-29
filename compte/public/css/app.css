@@ -91,3 +91,15 @@ form.inline{flex-wrap:wrap;max-width:100%}
   .compare th:nth-child(4),.compare td:nth-child(4){display:none}
   .footer{padding:0 16px 16px}
 }
+/* Tableau de bord du Compte */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--gap)}
+.tile{background:#fff;border:1px solid var(--line);border-top:4px solid var(--line);border-radius:10px;padding:var(--gap);display:flex;flex-direction:column;gap:10px}
+.tile.on{border-top-color:var(--orange)}.tile.soon{opacity:.75}
+.tile .tile-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.tile .figures{display:flex;gap:16px;flex-wrap:wrap;border-top:1px dashed var(--line);padding-top:10px;font-size:.9rem}
+.tile .figures strong{display:block;font-size:1.3rem}
+.tile .actions{margin-top:auto}
+.tag.warn{background:#fff1e0;color:#a45a00}
+.checklist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.checklist li::before{content:"○ ";color:#adb5bd}.checklist li.done::before{content:"✓ ";color:var(--green)}
+.checklist li.done{color:#6c757d}

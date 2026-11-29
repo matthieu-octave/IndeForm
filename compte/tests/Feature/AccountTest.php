@@ -25,13 +25,11 @@ class AccountTest extends TestCase
         $this->user = User::factory()->create(['password' => 'ancien-mot-de-passe']);
     }
 
-    public function test_account_page_shows_profile_workspace_and_modules(): void
+    public function test_account_page_shows_profile_and_workspace(): void
     {
         $this->actingAs($this->user)->get('/compte')->assertOk()
             ->assertSee($this->user->email)
-            ->assertSee('Mon activité')
-            ->assertSee('Form’Pilot')
-            ->assertSee('Form’Studio');
+            ->assertSee('Mon activité');
     }
 
     public function test_name_change_keeps_verification(): void

@@ -4,16 +4,6 @@
 <h1>Mon compte</h1>
 
 <section class="panel">
-    <h2>Mes modules</h2>
-    <p class="muted">Votre compte Indé’Form vous servira à vous connecter à chaque module de la suite.</p>
-    <ul>
-        @foreach ($modules as $module)
-            <li><a href="{{ $module['url'] }}" rel="noopener"><strong>{{ $module['name'] }}</strong></a> : {{ $module['description'] }}</li>
-        @endforeach
-    </ul>
-</section>
-
-<section class="panel">
     <h2>Profil</h2>
     <form class="form" method="post" action="{{ route('account.profile') }}">
         @csrf @method('put')

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** Espace de travail : 1 compte = 1 espace pour l'instant, modèle prêt pour les équipes. */
@@ -28,5 +29,11 @@ class Workspace extends Model
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'workspace_user')->withPivot('role')->withTimestamps();
+    }
+
+    /** Modules activés pour cet espace (droits). */
+    public function entitlements(): HasMany
+    {
+        return $this->hasMany(WorkspaceModule::class);
     }
 }
