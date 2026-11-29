@@ -28,6 +28,7 @@ class IndeformUiServiceProvider extends ServiceProvider
             __DIR__.'/../resources/css/indeform-core.css' => public_path('vendor/indeform/indeform-core.css'),
             __DIR__.'/../resources/css/indeform.css' => public_path('vendor/indeform/indeform.css'),
             __DIR__.'/../resources/css/indeform-filament.css' => public_path('vendor/indeform/indeform-filament.css'),
+            __DIR__.'/../resources/js/indeform.js' => public_path('vendor/indeform/indeform.js'),
         ], 'indeform-assets');
 
         $this->publishes([

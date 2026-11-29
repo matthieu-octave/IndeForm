@@ -17,7 +17,7 @@
     @if ($slot->isNotEmpty())
         <nav aria-label="Navigation principale">{{ $slot }}</nav>
     @endif
-    @if ($user)
+    @if (filled($user))
         <div class="if-tools">
             <x-indeform::switcher :module="$module" />
             <details class="if-menu if-user" data-if-menu>
@@ -47,14 +47,6 @@
                 </div>
             </details>
         </div>
-        <script>
-            /* Ferme les menus de l’en-tête au clic extérieur ou avec Échap. */
-            (function () {
-                if (window.__ifMenus) return; window.__ifMenus = true;
-                var close = function (except) { document.querySelectorAll('[data-if-menu][open]').forEach(function (d) { if (d !== except) d.removeAttribute('open'); }); };
-                document.addEventListener('click', function (e) { close(e.target.closest('[data-if-menu]')); });
-                document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(null); });
-            })();
-        </script>
+        <script src="{{ asset('vendor/indeform/indeform.js') }}?v={{ @filemtime(public_path('vendor/indeform/indeform.js')) }}" defer></script>
     @endif
 </header>

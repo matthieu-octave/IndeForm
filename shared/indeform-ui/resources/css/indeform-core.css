@@ -16,6 +16,8 @@
     --nav: #171a17;
     --orange: #f19224;
     --orange-dark: #cf720d;
+    --link: #a85a05;        /* orange foncé lisible sur blanc (contraste ≥ 4,5:1) */
+    --link-hover: #8a4f08;
     --green: #0a9650;
     --green-dark: #08713e;
     --mint: #e9f6ed;
@@ -82,5 +84,5 @@ a.if-switcher-item:hover { background: var(--slate); color: var(--ink); }
 .if-switcher-copy small { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .if-switcher-item .badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 750; line-height: 1.4; white-space: nowrap; }
-.if-switcher-item .badge-current { background: var(--green); color: #fff; }
+.if-switcher-item .badge-current { background: var(--green-dark); color: #fff; }
 .if-switcher-item .badge-soon { background: #efeee9; color: #5c645d; }

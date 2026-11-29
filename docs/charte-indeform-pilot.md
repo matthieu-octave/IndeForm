@@ -66,20 +66,16 @@ Dans `<header class="site-header">`, après la balise `<nav>…</nav>` existante
         </div>
     </details>
 </div>
-<script>
-    (function () {
-        var close = function (except) { document.querySelectorAll('[data-if-menu][open]').forEach(function (d) { if (d !== except) d.removeAttribute('open'); }); };
-        document.addEventListener('click', function (e) { close(e.target.closest('[data-if-menu]')); });
-        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(null); });
-    })();
-</script>
+<script src="{{ asset('js/indeform-menus.js') }}" defer></script>
 @endauth
 ```
 
 - Remplacer le bouton « Se déconnecter » actuel de la barre (`.logout-form`) par ce menu utilisateur.
 - Adapter `route('logout')` au nom de la route de déconnexion de Pilot. Tant que le Compte Indé’Form (SSO) n’est pas
   branché, « Mon compte » peut pointer vers la page de compte de Pilot.
-- Pas de ressource externe : compatible avec une CSP `default-src 'self'` (le petit script est en ligne).
+- Créer le fichier `public/js/indeform-menus.js` avec le contenu de `shared/indeform-ui/resources/js/indeform.js`
+  (ferme les menus au clic extérieur et avec Échap). Le script est servi par Pilot lui-même : aucun script en ligne,
+  compatible avec une CSP `default-src 'self'`.
 
 ## 2. Feuille de styles (à ajouter à la fin de `public/css/app.css`)
 
