@@ -46,7 +46,7 @@ class CreateUser extends CreateRecord
 
         // Le compte existe déjà : un échec d'envoi (SMTP) ne doit pas faire échouer le formulaire.
         try {
-            InvitationController::send($user, auth()->user());
+            $this->invitationFailed = ! InvitationController::send($user, auth()->user());
         } catch (\Throwable $e) {
             report($e);
             $this->invitationFailed = true;

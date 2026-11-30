@@ -5,6 +5,8 @@ namespace App\Filament\Resources\Users\Pages;
 use App\Filament\Resources\Users\UserResource;
 use App\Http\Controllers\InvitationController;
 use App\Models\AuditLog;
+use App\Support\Mailing;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
 
@@ -28,9 +30,12 @@ class EditUser extends EditRecord
         }
         if ($record->wasChanged('email')) {
             // Invitation pas encore acceptée : nouveau lien de choix du mot de passe à la nouvelle adresse.
-            $record->isPendingInvitation()
+            $sent = $record->isPendingInvitation()
                 ? InvitationController::send($record, auth()->user())
-                : $record->sendEmailVerificationNotification();
+                : Mailing::attempt(fn () => $record->sendEmailVerificationNotification());
+            if (! $sent) {
+                Notification::make()->title('Adresse modifiée, mais l’e-mail n’a pas pu être envoyé à '.$record->email)->danger()->persistent()->send();
+            }
         }
 
         return $record;
