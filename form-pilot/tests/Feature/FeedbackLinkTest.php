@@ -20,7 +20,7 @@ class FeedbackLinkTest extends TestCase
             ->get('/clients?tri=nom')
             ->assertOk()
             ->assertSee('Signaler un problème')
-            ->assertSee('https://compte.test/retours/nouveau?module=pilot&amp;page='.urlencode('http://localhost/clients?tri=nom'), false);
+            ->assertSee('https://compte.test/retours/nouveau?module=pilot&amp;page='.urlencode(url('/clients').'?tri=nom'), false);
     }
 
     public function test_link_is_hidden_without_single_sign_on(): void
