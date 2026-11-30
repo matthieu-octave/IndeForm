@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Support\Mailing;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,7 +35,9 @@ class EmailVerificationController extends Controller
             return redirect()->route('home');
         }
 
-        $request->user()->sendEmailVerificationNotification();
+        if (! Mailing::attempt(fn () => $request->user()->sendEmailVerificationNotification())) {
+            return back()->withErrors(['email' => 'L’e-mail n’a pas pu être envoyé à cette adresse. Vérifiez-la, ou écrivez à '.config('compte.publisher.email').'.']);
+        }
 
         return back()->with('status', 'Un nouveau lien de confirmation vient d’être envoyé à '.$request->user()->email.'.');
     }

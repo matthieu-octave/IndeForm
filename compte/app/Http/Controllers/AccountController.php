@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Support\Mailing;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -40,7 +41,9 @@ class AccountController extends Controller
 
         if ($emailChanged) {
             AuditLog::record('email.changed', $user);
-            $user->sendEmailVerificationNotification();
+            if (! Mailing::attempt(fn () => $user->sendEmailVerificationNotification())) {
+                return redirect()->route('verification.notice')->withErrors(['email' => 'Adresse modifiée, mais l’e-mail de confirmation n’a pas pu être envoyé à '.$user->email.'. Vérifiez l’adresse.']);
+            }
 
             return redirect()->route('verification.notice')->with('status', 'Adresse modifiée : confirmez-la grâce au lien envoyé à '.$user->email.'.');
         }

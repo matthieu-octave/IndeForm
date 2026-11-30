@@ -112,8 +112,10 @@ class UserResource extends Resource
                     ->visible(fn (User $r) => $r->isPendingInvitation())
                     ->requiresConfirmation()
                     ->action(function (User $r) {
-                        InvitationController::send($r, auth()->user());
-                        Notification::make()->title('Invitation renvoyée à '.$r->email)->success()->send();
+                        InvitationController::send($r, auth()->user())
+                            ? Notification::make()->title('Invitation renvoyée à '.$r->email)->success()->send()
+                            : Notification::make()->title('L’invitation n’a pas pu être envoyée à '.$r->email)
+                                ->body('Le serveur d’e-mail l’a refusée (adresse inconnue ou configuration des e-mails). Détail dans le journal.')->danger()->persistent()->send();
                     }),
                 Action::make('suspend')->label('Suspendre')->icon(Heroicon::OutlinedNoSymbol)->color('danger')
                     ->visible(fn (User $r) => ! $r->isSuspended() && ! $r->is(auth()->user()))

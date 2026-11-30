@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Notifications\InviteUser;
+use App\Support\Mailing;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,12 +17,19 @@ use Illuminate\View\View;
 /** Invitation : la personne choisit son mot de passe (aucun mot de passe ne transite par l'administrateur). */
 class InvitationController extends Controller
 {
-    /** Envoie (ou renvoie) l'invitation ; $by est l'administrateur à l'origine de l'envoi. */
-    public static function send(User $user, ?User $by = null): void
+    /**
+     * Envoie (ou renvoie) l'invitation ; $by est l'administrateur à l'origine de l'envoi.
+     * Renvoie false si le serveur d'e-mail a refusé l'envoi (erreur journalisée).
+     */
+    public static function send(User $user, ?User $by = null): bool
     {
         $token = Password::broker('invitations')->createToken($user);
-        $user->notify(new InviteUser($token));
+        if (! Mailing::attempt(fn () => $user->notify(new InviteUser($token)))) {
+            return false;
+        }
         AuditLog::record('invitation.sent', $by ?? auth()->user(), $user);
+
+        return true;
     }
 
     public function show(Request $request, string $token): View

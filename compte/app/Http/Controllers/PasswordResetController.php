@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Support\Mailing;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,10 +25,10 @@ class PasswordResetController extends Controller
     {
         $request->validate(['email' => ['required', 'email']]);
 
-        Password::sendResetLink($request->only('email'));
+        // Un échec d'envoi est journalisé ; la réponse reste la même, pour ne pas révéler quels comptes existent.
+        Mailing::attempt(fn () => Password::sendResetLink($request->only('email')));
 
-        // Même réponse que l'adresse existe ou non : on ne révèle pas quels comptes existent.
-        return back()->with('status', 'Si un compte existe pour cette adresse, un e-mail avec un lien de réinitialisation vient d’être envoyé.');
+        return back()->with('status', 'Si un compte existe pour cette adresse, un e-mail avec un lien de réinitialisation vient d’être envoyé. Rien reçu d’ici quelques minutes ? Écrivez à '.config('compte.publisher.email').'.');
     }
 
     public function edit(Request $request, string $token): View
