@@ -1,0 +1,90 @@
+name: Déploiement
+
+# Après la fusion d'une PR dans main, met à jour sur le serveur les seules applis modifiées.
+# Mise en place (clé SSH, secrets) : docs/deploiement-automatique.md.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'form-pilot/**'
+      - 'compte/**'
+      - 'form-studio/**'
+  workflow_dispatch:
+    inputs:
+      appli:
+        description: 'Appli à déployer (« test » vérifie seulement la connexion)'
+        type: choice
+        default: test
+        options: [test, form-pilot, compte, form-studio, tout]
+
+# Un seul déploiement à la fois ; un déploiement en cours n'est jamais interrompu.
+concurrency:
+  group: deploiement-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  applis:
+    name: Applis concernées
+    runs-on: ubuntu-latest
+    outputs:
+      liste: ${{ steps.liste.outputs.liste }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'push'
+      - uses: dorny/paths-filter@v3
+        id: filtre
+        if: github.event_name == 'push'
+        with:
+          filters: |
+            form-pilot: 'form-pilot/**'
+            compte: 'compte/**'
+            form-studio: 'form-studio/**'
+      - id: liste
+        env:
+          CHOIX: ${{ inputs.appli }}
+          MODIFIEES: ${{ steps.filtre.outputs.changes }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if [ "$CHOIX" = "tout" ]; then liste="form-pilot compte form-studio"; else liste="$CHOIX"; fi
+          else
+            liste=$(echo "$MODIFIEES" | jq -r 'join(" ")')
+          fi
+          echo "Applis : ${liste:-aucune}"
+          echo "liste=$liste" >> "$GITHUB_OUTPUT"
+
+  deployer:
+    name: Déployer sur PlanetHoster
+    needs: applis
+    if: needs.applis.outputs.liste != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Clé SSH
+        env:
+          CLE: ${{ secrets.DEPLOY_SSH_KEY }}
+          HOTES: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          [ -n "$CLE" ] && [ -n "$HOTES" ] || { echo "::error::Secrets DEPLOY_SSH_KEY et DEPLOY_KNOWN_HOSTS manquants (voir docs/deploiement-automatique.md)"; exit 1; }
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$CLE" > ~/.ssh/deploiement
+          chmod 600 ~/.ssh/deploiement
+          printf '%s\n' "$HOTES" > ~/.ssh/known_hosts
+
+      - name: Déploiement (${{ needs.applis.outputs.liste }})
+        env:
+          HOTE: ${{ secrets.DEPLOY_HOST }}
+          UTILISATEUR: ${{ secrets.DEPLOY_USER }}
+          PORT: ${{ secrets.DEPLOY_PORT }}
+          APPLIS: ${{ needs.applis.outputs.liste }}
+        run: |
+          ssh -i ~/.ssh/deploiement -p "${PORT:-5022}" -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 \
+            "$UTILISATEUR@$HOTE" "bash -s -- $GITHUB_SHA $APPLIS" < deploy/serveur.sh
+
+      - name: Nettoyage
+        if: always()
+        run: rm -f ~/.ssh/deploiement
