@@ -62,6 +62,9 @@ body { background:var(--canvas); font-family:"Century Gothic", "Avenir Next", In
     flex:1 0 auto;
     width:100%;
 }
+/* Pages de connexion : formulaire centré dans la page (comme le Compte et Form’Studio). */
+.app-layout > .page-shell.page-auth { display:flex; flex-direction:column; justify-content:center; align-items:center; gap:18px; }
+.page-auth > .form-panel, .page-auth > .panel, .page-auth > .notice { width:100%; max-width:560px; margin:0; }
 .app-footer {
     background:var(--nav);
     color:#d7ddd8;
@@ -82,21 +85,13 @@ body { background:var(--canvas); font-family:"Century Gothic", "Avenir Next", In
     color:#fff;
     text-decoration:none;
 }
-.app-footer-brand span {
-    display:grid;
-    place-items:center;
-    width:33px;
-    height:33px;
-    border-radius:10px;
-    background:var(--orange);
-    color:var(--ink);
-    font-size:.74rem;
-    font-weight:900;
-}
+/* Le monogramme du pied de page est le même que celui de l’en-tête (.brand-mark-sm). */
 .app-footer-brand strong {
     font-size:1.05rem;
+    font-weight:850;
     letter-spacing:-.05em;
 }
+.app-footer-brand strong span { color:var(--orange); }
 .app-footer p {
     margin:0;
     color:#b8c2ba;
@@ -118,6 +113,12 @@ body { background:var(--canvas); font-family:"Century Gothic", "Avenir Next", In
 .brand-mark b { margin-top:-8px; font-size:23px; }
 .brand-mark i { margin:0 0 -8px -1px; color:var(--green-dark); font-size:20px; }
 .brand-mark::after { content:""; position:absolute; right:-6px; bottom:9px; width:24px; height:5px; border-radius:999px; background:var(--green); transform:rotate(-40deg); }
+.brand-mark i.is-long { margin-bottom:-6px; font-size:15px; }
+.brand-mark-sm { flex-basis:32px; width:32px; height:32px; padding:0 2px 2px 0; border-radius:9px; }
+.brand-mark-sm b { margin-top:-6px; font-size:17px; }
+.brand-mark-sm i { margin-bottom:-6px; font-size:15px; }
+.brand-mark-sm i.is-long { margin-bottom:-4px; font-size:11px; }
+.brand-mark-sm::after { width:18px; height:4px; bottom:7px; right:-5px; }
 .brand-copy { display:grid; gap:1px; min-width:0; }
 .brand-product { color:#fff; font-size:21px; font-weight:850; letter-spacing:-.045em; line-height:1; }
 .brand-product span { color:var(--orange); }

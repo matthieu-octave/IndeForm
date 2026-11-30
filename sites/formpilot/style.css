@@ -59,7 +59,7 @@ h3 { margin-bottom: 11px; font-size: 1.35rem; font-weight: 850; letter-spacing: 
 .app-window { position: absolute; z-index: 2; top: 30px; right: 17px; left: 44px; overflow: hidden; border: 1px solid #e3e7df; border-radius: 19px; background: var(--white); box-shadow: 0 26px 60px rgb(24 31 25 / 15%); transform: rotate(1.5deg); }
 .app-topbar { display: flex; min-height: 54px; align-items: center; justify-content: space-between; padding: 0 20px; border-bottom: 1px solid #eaede8; background: var(--nav); color: var(--white); }
 .mini-brand { display: flex; align-items: center; gap: 8px; font-size: .85rem; }
-.mini-mark { display: grid; width: 25px; height: 25px; place-items: center; border-radius: 7px; background: var(--orange); color: var(--nav); font-size: .63rem; font-weight: 900; }
+.mini-brand .mini-mark { width:25px; height:25px; flex-basis:25px; padding:0 1px 1px 0; border-radius:7px; }.mini-brand .mini-mark b { margin-top:-4px; font-size:13px; }.mini-brand .mini-mark i { margin-bottom:-4px; font-size:11px; }.mini-brand .mini-mark::after { right:-4px; bottom:5px; width:14px; height:3px; }
 .period { color: #dbe2db; font-size: .7rem; font-weight: 700; }
 .app-content { padding: 22px; background: #fcfcfa; }
 .app-intro { display: grid; gap: 2px; margin-bottom: 16px; }
@@ -122,8 +122,8 @@ h3 { margin-bottom: 11px; font-size: 1.35rem; font-weight: 850; letter-spacing: 
 .brand-mark b { margin-top:-8px; font-size:23px; }
 .brand-mark i { margin:0 0 -8px -1px; color:var(--green-dark); font-size:20px; }
 .brand-mark::after { position:absolute; right:-6px; bottom:9px; width:24px; height:5px; border-radius:999px; background:var(--green); content:""; transform:rotate(-40deg); }
-.footer-brand .brand-mark { width:33px; height:33px; flex-basis:33px; padding:0 2px 2px 0; border-radius:10px; }
-.footer-brand .brand-mark b { margin-top:-6px; font-size:18px; }
-.footer-brand .brand-mark i { margin-bottom:-6px; font-size:16px; }
-.footer-brand .brand-mark::after { right:-6px; bottom:7px; width:19px; height:4px; }
+.footer-brand .brand-mark { width:32px; height:32px; flex-basis:32px; padding:0 2px 2px 0; border-radius:9px; }
+.footer-brand .brand-mark b { margin-top:-6px; font-size:17px; }
+.footer-brand .brand-mark i { margin-bottom:-6px; font-size:15px; }
+.footer-brand .brand-mark::after { right:-5px; bottom:7px; width:18px; height:4px; }
 @media (max-width:720px) { .brand-mark { width:38px; height:38px; flex-basis:38px; } .brand-mark b { margin-top:-7px; font-size:21px; } .brand-mark i { margin-bottom:-7px; font-size:18px; } }

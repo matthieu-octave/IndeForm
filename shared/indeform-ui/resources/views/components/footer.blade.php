@@ -4,8 +4,8 @@
 <footer {{ $attributes->class(['app-footer']) }}>
     <div class="app-footer-inner">
         <a class="app-footer-brand" href="{{ \Mowd\IndeformUi\Suite::portalUrl() }}">
-            <span aria-hidden="true">iF</span>
-            <strong>Indé’Form</strong>
+            <x-indeform::mark module="compte" size="sm" />
+            <strong>Indé<span>’</span>Form</strong>
         </a>
         <p>{{ $module === 'compte' ? 'La suite des indépendants de la formation' : $m['name'].', une solution Indé’Form' }}@if ($publisher) · {{ $publisher }}@endif</p>
         @if ($slot->isNotEmpty())

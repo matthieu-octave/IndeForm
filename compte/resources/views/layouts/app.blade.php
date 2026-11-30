@@ -28,7 +28,7 @@
         @endif
     </x-slot:menu>
 </x-indeform::header>
-<main class="page">
+<main @class(['page', 'page-auth' => request()->routeIs('login', 'register', 'password.request', 'password.reset', 'invitation.*', 'verification.notice', 'passport.authorizations.*')])>
     @if (session('status'))
         <div class="flash">{{ session('status') }}</div>
     @endif

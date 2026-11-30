@@ -40,6 +40,9 @@ code { border-radius: 5px; background: #f5f0e9; color: #59472e; padding: 2px 5px
 .panel > h2, .panel > h3 { margin: 0; }
 .panel p { margin-bottom: 0; }
 .form-panel { width: 100%; max-width: 560px; }
+/* Pages de connexion (connexion, inscription, mot de passe, invitation) : formulaire centré dans la page. */
+.page-auth { justify-content: center; align-items: center; }
+.page-auth > .form-panel, .page-auth > .panel, .page-auth > .flash { width: 100%; max-width: 560px; }
 .form-panel h1 { font-size: 26px; margin: 0 0 6px; }
 .grow { flex: 1; min-width: 0; }
 
@@ -116,8 +119,9 @@ td { padding: 13px 12px; border-top: 1px solid var(--line); vertical-align: midd
 .app-footer-inner { width: min(calc(100% - 48px), 1152px); margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 14px 28px; flex-wrap: wrap; }
 .app-footer-brand { display: inline-flex; align-items: center; gap: 9px; color: #fff; text-decoration: none; }
 .app-footer-brand:hover { color: #fff; }
-.app-footer-brand span { display: grid; place-items: center; width: 33px; height: 33px; border-radius: 10px; background: var(--orange); color: var(--ink); font-size: .74rem; font-weight: 900; }
-.app-footer-brand strong { font-size: 1.05rem; letter-spacing: -.05em; }
+/* Le monogramme du pied de page est le même que celui de l’en-tête (.brand-mark-sm, indeform-core.css). */
+.app-footer-brand strong { color: #fff; font-size: 1.05rem; font-weight: 850; letter-spacing: -.05em; }
+.app-footer-brand strong span { color: var(--orange); }
 .app-footer p { margin: 0; color: #b8c2ba; font-size: .76rem; }
 .app-footer-links { display: flex; gap: 16px; flex-wrap: wrap; font-size: .76rem; }
 .app-footer-links a { color: #d7ddd8; }
