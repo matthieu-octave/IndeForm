@@ -57,13 +57,14 @@ class IndeformAuthController extends Controller
             ]);
         }
 
-        // Un ancien compte local (non relié) porte cette adresse : on ne le rapproche jamais par e-mail,
-        // et on ne crée pas non plus un compte vide à côté. L'administrateur le relie d'abord.
+        // Un compte Form'Pilot porte déjà cette adresse sans être relié à ce compte Indé'Form (pas encore relié,
+        // ou relié à un autre compte Indé'Form) : on ne le rapproche jamais par e-mail, et on ne crée pas
+        // non plus un compte vide à côté. L'administrateur le relie d'abord (formpilot:relier-compte).
         if (! User::where('uuid', $body['user']['uuid'])->exists()
-            && User::whereNull('uuid')->where('email', Str::lower($body['user']['email']))->exists()) {
+            && User::where('email', Str::lower($body['user']['email']))->exists()) {
             return view('auth.module-unavailable', [
                 'title' => 'Compte à relier',
-                'message' => 'Un compte Form’Pilot existe déjà avec cette adresse, mais il n’est pas encore relié à votre compte Indé’Form. Demandez à l’administrateur de le relier, puis reconnectez-vous.',
+                'message' => 'Un compte Form’Pilot existe déjà avec cette adresse, mais il n’est pas relié au compte Indé’Form avec lequel vous venez de vous connecter. Demandez à l’administrateur de le relier, puis reconnectez-vous.',
                 'accountUrl' => $body['account_url'] ?? Indeform::accountUrl(),
             ]);
         }
@@ -108,12 +109,13 @@ class IndeformAuthController extends Controller
                 // Mot de passe local inutilisable : la connexion passe uniquement par le Compte.
                 $user = (new User)->forceFill(['uuid' => $me['user']['uuid'], 'password' => Str::random(64)]);
             }
-            // L'adresse est unique ici : si un autre compte relié la porte encore (adresse changée sur le Compte), on la libère.
-            User::where('email', $me['user']['email'])->where('id', '!=', $user->id ?? 0)->get()
-                ->each(fn (User $old) => $old->forceFill(['email' => 'ancien-'.$old->id.'@invalid.local'])->save());
+            // L'adresse est unique ici. Si un autre compte la porte déjà, on garde l'adresse actuelle
+            // plutôt que de modifier l'autre compte : l'identité reste portée par l'UUID.
+            $email = Str::lower($me['user']['email']);
+            $taken = User::where('email', $email)->where('id', '!=', $user->id ?? 0)->exists();
             $user->forceFill([
                 'name' => $me['user']['name'] ?? $user->name ?? $me['user']['email'],
-                'email' => Str::lower($me['user']['email']),
+                'email' => $taken && $user->email ? $user->email : $email,
                 'email_verified_at' => $user->email_verified_at ?? now(),
             ])->save();
 

@@ -128,6 +128,36 @@ class IndeformLoginTest extends TestCase
         $this->get(route('clients.index'))->assertSee('Données locales');
     }
 
+    public function test_account_linked_to_another_indeform_account_is_not_duplicated(): void
+    {
+        // Compte relié à un premier compte Indé'Form, puis connexion avec un second compte Indé'Form de même adresse.
+        $linked = User::factory()->create(['email' => 'camille@example.test']);
+        $linked->forceFill(['uuid' => '0193aaaa-0000-7000-8000-00000000000f'])->save();
+        Client::forUser($linked->id)->create(['name' => 'Mes données']);
+
+        $this->fakeCompte($this->me());
+        $this->get('/auth/indeform/callback?code=abc&state='.$this->startLogin())->assertOk()->assertSee('Compte à relier');
+
+        $this->assertGuest();
+        $this->assertSame(1, User::count());
+        $this->assertSame('camille@example.test', $linked->fresh()->email);
+    }
+
+    public function test_email_change_never_renames_another_account(): void
+    {
+        $user = User::factory()->create(['email' => 'ancienne@example.test']);
+        $user->forceFill(['uuid' => self::UUID])->save();
+        $other = User::factory()->create(['email' => 'camille@example.test']);
+        $other->forceFill(['uuid' => '0193aaaa-0000-7000-8000-00000000000f'])->save();
+
+        $this->fakeCompte($this->me());
+        $this->login();
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertSame('ancienne@example.test', $user->fresh()->email);
+        $this->assertSame('camille@example.test', $other->fresh()->email);
+    }
+
     public function test_link_command_refuses_an_uuid_already_used(): void
     {
         User::factory()->create()->forceFill(['uuid' => self::UUID])->save();
