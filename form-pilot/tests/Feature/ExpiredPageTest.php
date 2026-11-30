@@ -35,6 +35,25 @@ class ExpiredPageTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_expired_session_on_a_protected_page_goes_straight_to_login_with_the_message(): void
+    {
+        Route::get('/_test-page-protegee', fn () => 'ok')->middleware(['web', 'auth']);
+        Route::post('/_test-page-protegee', fn () => throw new TokenMismatchException)->middleware('web');
+
+        $this->from('/_test-page-protegee')
+            ->followingRedirects()
+            ->post('/_test-page-protegee', ['email' => 'camille@example.test'])
+            ->assertOk()
+            ->assertSee('La page était ouverte depuis trop longtemps', false);
+    }
+
+    public function test_livewire_requests_keep_the_419(): void
+    {
+        Route::post('/_test-livewire-expire', fn () => throw new TokenMismatchException)->middleware('web');
+
+        $this->post('/_test-livewire-expire', [], ['X-Livewire' => 'true'])->assertStatus(419);
+    }
+
     public function test_json_requests_keep_the_419(): void
     {
         Route::post('/_test-api-expiree', fn () => throw new TokenMismatchException)->middleware('web');
