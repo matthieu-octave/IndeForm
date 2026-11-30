@@ -162,7 +162,8 @@ code { border-radius:5px; background:#f5f0e9; color:#59472e; padding:2px 5px; fo
 @media (max-width:800px) { .site-header { min-height:0; } .brand-product { font-size:20px; } }
 
 /* Agenda et validation des imports */
-.agenda-heading-actions { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+.agenda-heading-actions { display:flex; gap:8px; flex-wrap:nowrap; flex-shrink:0; justify-content:flex-end; }
+.agenda-heading-actions .button { gap:6px; }
 .agenda-panel { min-width:0; }
 .agenda-scroll { overflow-x:auto; border:1px solid var(--line); border-radius:12px; }
 .week-calendar { display:grid; grid-template-columns:68px repeat(var(--days), minmax(150px, 1fr)); min-width:1120px; background:var(--line); gap:1px; }
@@ -209,6 +210,8 @@ img,svg,video { max-width:100%; }
 /* Bouton du menu : masqué sur grand écran. */
 .nav-toggle { display:none; }
 .label-short { display:none; }
+/* Libellés courts dès que l’en-tête de l’agenda manque de place : les trois boutons restent sur une ligne. */
+@media (max-width:1100px) { .label-long { display:none; } .label-short { display:inline; } }
 .agenda-day-list { display:none; }
 
 @media (max-width:1100px) {
@@ -259,8 +262,6 @@ img,svg,video { max-width:100%; }
     .agenda-heading-actions { display:grid; grid-template-columns:1fr auto 1fr; width:100%; }
     .agenda-heading-actions .button { gap:6px; padding:0 10px; }
     .invoice-callout { align-items:stretch; }
-    .label-long { display:none; }
-    .label-short { display:inline; }
     .agenda-scroll,.agenda-grid-help { display:none; }
     .agenda-day-list { display:grid; gap:12px; margin:0; padding:0; list-style:none; }
     .agenda-day { display:grid; gap:8px; padding:12px; border:1px solid var(--line); border-radius:12px; background:#fff; }
@@ -301,6 +302,8 @@ img,svg,video { max-width:100%; }
 }
 
 @media (max-width:420px) {
+    .agenda-heading-actions { gap:6px; }
+    .agenda-heading-actions .button { gap:4px; padding:0 8px; font-size:13px; }
     .nav-toggle-label { display:none; }
     .nav-toggle { padding:0 12px; }
     .intervention-form,.connection-sync-form { grid-template-columns:1fr; }
