@@ -102,17 +102,17 @@
                 <p class="muted">Aucune synchronisation enregistrée.</p>
             @else
                 <div class="table-wrap">
-                    <table>
+                    <table class="responsive-table">
                         <thead><tr><th>Exécution</th><th>Agenda</th><th>Période</th><th>Opération</th><th>État</th><th>Résultat</th></tr></thead>
                         <tbody>
                             @foreach ($runs as $run)
                                 <tr>
-                                    <td>{{ $run->created_at->format('d/m/Y H:i') }}</td>
-                                    <td>{{ $run->provider === 'google_calendar' ? 'Google Agenda' : 'Outlook' }}</td>
-                                    <td>{{ $run->from->format('d/m/Y') }} au {{ $run->to->format('d/m/Y') }}</td>
-                                    <td>{{ $run->publishes ? 'Import et publication' : 'Import' }}</td>
-                                    <td>{{ ['running' => 'En cours', 'complete' => 'Terminé', 'partial' => 'Partiel', 'failed' => 'Interrompu'][$run->status] }}</td>
-                                    <td>
+                                    <td data-label="Exécution">{{ $run->created_at->format('d/m/Y H:i') }}</td>
+                                    <td data-label="Agenda">{{ $run->provider === 'google_calendar' ? 'Google Agenda' : 'Outlook' }}</td>
+                                    <td data-label="Période">{{ $run->from->format('d/m/Y') }} au {{ $run->to->format('d/m/Y') }}</td>
+                                    <td data-label="Opération">{{ $run->publishes ? 'Import et publication' : 'Import' }}</td>
+                                    <td data-label="État">{{ ['running' => 'En cours', 'complete' => 'Terminé', 'partial' => 'Partiel', 'failed' => 'Interrompu'][$run->status] }}</td>
+                                    <td class="cell-main" data-label="Résultat">
                                         @if ($run->summary)
                                             {{ $run->summary['pulled'] }} ajout(s), {{ $run->summary['updated'] }} modifié(s), {{ $run->summary['pushed'] }} publié(s)
                                             <small>{{ $run->summary['unchanged'] }} inchangé(s), {{ $run->summary['skipped'] }} ignoré(s), {{ $run->summary['cancelled'] }} annulé(s), {{ $run->summary['deleted'] }} retrait(s), {{ $run->summary['conflicts'] }} conflit(s), {{ $run->summary['errors'] }} erreur(s)</small>

@@ -8,9 +8,9 @@
             <p class="muted">Cliquez sur un créneau libre pour planifier une intervention. Chaque intervention indique sa source ou son état de publication dans l’agenda.</p>
         </div>
         <div class="agenda-heading-actions">
-            <a class="button button-secondary" href="{{ route('agenda.index', ['week' => $weekStart->copy()->subWeek()->toDateString()]) }}">← Semaine précédente</a>
+            <a class="button button-secondary" href="{{ route('agenda.index', ['week' => $weekStart->copy()->subWeek()->toDateString()]) }}" aria-label="Semaine précédente">← <span class="label-long">Semaine précédente</span><span class="label-short">Précédente</span></a>
             <a class="button button-primary" href="{{ route('agenda.index', ['week' => now()->toDateString()]) }}">Aujourd’hui</a>
-            <a class="button button-secondary" href="{{ route('agenda.index', ['week' => $weekStart->copy()->addWeek()->toDateString()]) }}">Semaine suivante →</a>
+            <a class="button button-secondary" href="{{ route('agenda.index', ['week' => $weekStart->copy()->addWeek()->toDateString()]) }}" aria-label="Semaine suivante"><span class="label-long">Semaine suivante</span><span class="label-short">Suivante</span> →</a>
         </div>
     </section>
 
@@ -60,7 +60,34 @@
                     @endforeach
                 </div>
             </div>
-            <p class="form-help">Un clic sur un créneau ouvre le formulaire avec la date et l’heure déjà renseignées. La durée reste calculée à partir des horaires saisis.</p>
+            {{-- Sur téléphone, la grille horaire est remplacée par une liste jour par jour. --}}
+            <ol class="agenda-day-list">
+                @foreach ($days as $day)
+                    @php($dayInterventions = $interventionsByDayAndHour->filter(fn ($items, $key) => str_starts_with($key, $day->toDateString().'-'))->flatten())
+                    <li class="agenda-day @if ($day->isToday()) is-today @endif">
+                        <div class="agenda-day-heading">
+                            <div><span>{{ $day->locale('fr')->translatedFormat('l') }}</span><strong>{{ $day->locale('fr')->translatedFormat('d F') }}</strong></div>
+                            @if ($clients->isNotEmpty())
+                                <button class="button button-secondary agenda-day-add" type="button" data-date="{{ $day->toDateString() }}" data-start="09:00" data-end="12:00" aria-label="Ajouter une intervention le {{ $day->locale('fr')->translatedFormat('l d F') }}">+ Ajouter</button>
+                            @endif
+                        </div>
+                        @forelse ($dayInterventions as $intervention)
+                            <a class="agenda-event agenda-event-{{ $intervention->status }}" href="{{ $intervention->invoiceLine ? route('interventions.index', ['month' => $intervention->scheduled_on->format('Y-m')]) : route('interventions.edit', $intervention) }}">
+                                <strong>{{ substr($intervention->starts_at, 0, 5) }}–{{ substr($intervention->ends_at, 0, 5) }}</strong>
+                                <span>{{ $intervention->calendar_label }}</span>
+                                @if ($intervention->publication_state === 'imported')
+                                    <small>{{ $intervention->source === 'google_calendar' ? 'Google Agenda' : 'Outlook' }}</small>
+                                @elseif ($intervention->publication_state !== 'local')
+                                    <small class="pub-state pub-state-{{ $intervention->publication_state }}">{{ $intervention->publication_label }}</small>
+                                @endif
+                            </a>
+                        @empty
+                            <p class="agenda-day-empty">Aucune intervention</p>
+                        @endforelse
+                    </li>
+                @endforeach
+            </ol>
+            <p class="form-help agenda-grid-help">Un clic sur un créneau ouvre le formulaire avec la date et l’heure déjà renseignées. La durée reste calculée à partir des horaires saisis.</p>
     </section>
 
     @if ($clients->isNotEmpty())
@@ -111,7 +138,7 @@
             const reference = document.getElementById('agenda-module-reference');
             const referenceHelp = document.getElementById('agenda-reference-help');
 
-            document.querySelectorAll('.week-slot-trigger').forEach((slot) => {
+            document.querySelectorAll('.week-slot-trigger, .agenda-day-add').forEach((slot) => {
                 slot.addEventListener('click', () => {
                     date.value = slot.dataset.date;
                     start.value = slot.dataset.start;

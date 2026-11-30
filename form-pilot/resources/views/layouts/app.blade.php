@@ -17,7 +17,11 @@
             </span>
         </a>
         @auth
-        <nav aria-label="Navigation principale">
+        <button class="nav-toggle" type="button" aria-controls="main-nav" aria-expanded="false" aria-label="Ouvrir le menu">
+            <span class="nav-toggle-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+            <span class="nav-toggle-label">Menu</span>
+        </button>
+        <nav id="main-nav" class="main-nav" aria-label="Navigation principale">
             <a class="{{ request()->routeIs('dashboard') ? 'is-active' : '' }}" href="{{ route('dashboard') }}">Pilotage</a>
             <a class="{{ request()->routeIs('agenda.*') ? 'is-active' : '' }}" href="{{ route('agenda.index') }}">Agenda</a>
             <a class="{{ request()->routeIs('interventions.*') ? 'is-active' : '' }}" href="{{ route('interventions.index') }}">Interventions</a>
@@ -59,6 +63,21 @@
             </div>
         </div>
     </footer>
+    <script>
+        (() => {
+            const header = document.querySelector('.site-header');
+            const toggle = header?.querySelector('.nav-toggle');
+            if (!toggle) return;
+            const setOpen = (open) => {
+                header.classList.toggle('is-nav-open', open);
+                toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+                toggle.setAttribute('aria-label', open ? 'Fermer le menu' : 'Ouvrir le menu');
+            };
+            toggle.addEventListener('click', () => setOpen(!header.classList.contains('is-nav-open')));
+            document.addEventListener('keydown', (event) => { if (event.key === 'Escape') setOpen(false); });
+            window.matchMedia('(min-width: 1101px)').addEventListener('change', (event) => { if (event.matches) setOpen(false); });
+        })();
+    </script>
     @stack('scripts')
 </body>
 </html>

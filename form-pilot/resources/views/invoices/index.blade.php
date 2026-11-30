@@ -34,16 +34,16 @@
         </form>
 
         @if($invoices->isNotEmpty())
-            <div class="table-wrap"><table>
+            <div class="table-wrap"><table class="responsive-table">
                 <thead><tr><th>Client</th><th>Période</th><th>Prestations</th><th>Temps</th><th class="amount">Montant HT</th><th>État</th><th></th></tr></thead>
                 <tbody>@foreach($invoices as $invoice)
                     <tr>
-                        <td><strong>{{ $invoice->client->name }}</strong><small>{{ $invoice->client->billing_email }}</small></td>
-                        <td>{{ $invoice->period->locale('fr')->translatedFormat('F Y') }}</td>
-                        <td>{{ $invoice->lines->count() }} intervention{{ $invoice->lines->count() > 1 ? 's' : '' }}</td>
-                        <td>{{ number_format($invoice->lines->sum('quantity_minutes') / 60, 2, ',', ' ') }} h</td>
-                        <td class="amount"><strong>{{ number_format($invoice->total_cents / 100, 2, ',', ' ') }} €</strong></td>
-                        <td><span class="badge {{ $invoice->status === 'draft' ? 'badge-draft' : 'badge-confirmed' }}">{{ $invoice->status_label }}</span>@if ($invoice->number)<small>{{ $invoice->number }}</small>@endif</td>
+                        <td class="cell-main" data-label="Client"><strong>{{ $invoice->client->name }}</strong><small>{{ $invoice->client->billing_email }}</small></td>
+                        <td data-label="Période">{{ $invoice->period->locale('fr')->translatedFormat('F Y') }}</td>
+                        <td data-label="Prestations">{{ $invoice->lines->count() }} intervention{{ $invoice->lines->count() > 1 ? 's' : '' }}</td>
+                        <td data-label="Temps">{{ number_format($invoice->lines->sum('quantity_minutes') / 60, 2, ',', ' ') }} h</td>
+                        <td class="amount" data-label="Montant HT"><strong>{{ number_format($invoice->total_cents / 100, 2, ',', ' ') }} €</strong></td>
+                        <td data-label="État"><span class="badge {{ $invoice->status === 'draft' ? 'badge-draft' : 'badge-confirmed' }}">{{ $invoice->status_label }}</span>@if ($invoice->number)<small>{{ $invoice->number }}</small>@endif</td>
                         <td class="row-actions"><a class="text-link" href="{{ route('invoices.show', $invoice) }}">Voir</a>@if ($invoice->status === 'draft')<form method="POST" action="{{ route('invoices.destroy', $invoice) }}" onsubmit="return confirm('Supprimer cette préparation ?')">@csrf @method('DELETE')<button class="link-button" type="submit">Supprimer</button></form>@endif</td>
                     </tr>
                 @endforeach</tbody>
