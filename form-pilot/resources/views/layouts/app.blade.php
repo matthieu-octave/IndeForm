@@ -40,7 +40,7 @@
         @endauth
     </header>
 
-    <main class="page-shell">
+    <main @class(['page-shell', 'page-auth' => request()->routeIs('login', 'indeform.unavailable')])>
         @if (session('success'))
             <div class="notice notice-success" role="status">{{ session('success') }}</div>
         @endif
@@ -53,8 +53,8 @@
     <footer class="app-footer">
         <div class="app-footer-inner">
             <a class="app-footer-brand" href="https://mowd.fr/indeform/">
-                <span aria-hidden="true">iF</span>
-                <strong>Indé’Form</strong>
+                <span class="brand-mark brand-mark-sm" aria-hidden="true"><b>i</b><i>F</i></span>
+                <strong>Indé<span>’</span>Form</strong>
             </a>
             <p>Form’Pilot, le copilote des indépendants de la formation.</p>
             <div class="app-footer-links">
