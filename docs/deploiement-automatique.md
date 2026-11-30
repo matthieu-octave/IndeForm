@@ -7,11 +7,11 @@ Après la fusion d'une PR dans `main`, le workflow **Déploiement** (`.github/wo
 | `form-pilot/` | `php artisan formpilot:sauvegarder`, copie du code actuel dans `~/backups/formpilot-code/` (10 dernières), rsync du code (sans `.env`, base, `storage/`, `vendor/`), `composer install` si `composer.lock` a changé, `migrate --force`, `optimize:clear` + `optimize`, copie de `app.css` dans `~/indeform/form-pilot/css/` |
 | `compte/` | `compte/backup.sh` puis `compte/deploy.sh` |
 | `form-studio/` | `form-studio/backup.sh` puis `form-studio/deploy.sh` |
+| `sites/` | copie de `sites/indeform/` dans `~/public_html/indeform/` (https://mowd.fr/indeform/) et de `sites/formpilot/` dans son sous-dossier `formpilot/`, sans rien supprimer sur le serveur |
 
 Le script exécuté est `deploy/serveur.sh`, envoyé par SSH à chaque fois : rien à installer sur le serveur.
-Les sites statiques (`sites/`) ne sont pas concernés.
 
-Lancement à la main : onglet **Actions** > **Déploiement** > **Run workflow**, puis choisir l'appli (`test` vérifie seulement la connexion, `tout` met à jour les trois).
+Lancement à la main : onglet **Actions** > **Déploiement** > **Run workflow**, puis choisir l'appli (`test` vérifie seulement la connexion, `tout` met à jour tout).
 
 ## Mise en place (une seule fois)
 

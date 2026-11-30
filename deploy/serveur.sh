@@ -3,7 +3,7 @@
 # Le script n'a pas besoin d'être présent sur le serveur : le workflow l'envoie par SSH (bash -s).
 #
 # Usage : bash serveur.sh <commit> <appli> [<appli>...]
-#   appli : form-pilot, compte, form-studio, ou « test » (vérifie seulement la connexion et les outils).
+#   appli : form-pilot, compte, form-studio, sites, ou « test » (vérifie seulement la connexion et les outils).
 #
 # Lancement à la main depuis le serveur (même effet que le workflow) :
 #   curl -fsSL https://raw.githubusercontent.com/matthieu-octave/IndeForm/main/deploy/serveur.sh | bash -s -- main form-pilot
@@ -20,6 +20,8 @@ PILOT_PUBLIC="$HOME/indeform/form-pilot"
 COMPTE_SRC="$HOME/apps/compte-src/compte"
 STUDIO_SRC="$HOME/apps/form-studio-src/form-studio"
 WORK="$HOME/indeform-deploiement"
+# Landings : https://mowd.fr/indeform/ et https://mowd.fr/indeform/formpilot/
+SITES_DIR="${SITES_DIR:-$HOME/public_html/indeform}"
 
 etape() { printf '\n==> %s\n' "$*"; }
 
@@ -37,7 +39,7 @@ deployer_test() {
     echo "Utilisateur : $(whoami) sur $(hostname)"
     php -v | head -n 1
     composer --version 2>/dev/null | head -n 1 || echo "composer introuvable dans ~/bin"
-    for d in "$PILOT_APP" "$PILOT_PUBLIC" "$COMPTE_SRC" "$STUDIO_SRC"; do
+    for d in "$PILOT_APP" "$PILOT_PUBLIC" "$COMPTE_SRC" "$STUDIO_SRC" "$SITES_DIR"; do
         [ -d "$d" ] && echo "OK      $d" || echo "ABSENT  $d"
     done
 }
@@ -92,12 +94,24 @@ deployer_form_studio() {
     bash "$STUDIO_SRC/deploy.sh"
 }
 
+deployer_sites() {
+    [ -d "$SITES_DIR" ] || { echo "Dossier des landings introuvable : $SITES_DIR" >&2; exit 1; }
+    source_du_commit
+    etape "Landings : mise à jour"
+    # Sans --delete : le dossier formpilot/ et tout fichier ajouté à la main sur le serveur sont conservés.
+    rsync -a "$WORK/src/sites/indeform/" "$SITES_DIR/"
+    mkdir -p "$SITES_DIR/formpilot"
+    rsync -a "$WORK/src/sites/formpilot/" "$SITES_DIR/formpilot/"
+    echo "Landings à jour dans $SITES_DIR"
+}
+
 for appli in "$@"; do
     case "$appli" in
         test) deployer_test ;;
         form-pilot) deployer_form_pilot ;;
         compte) deployer_compte ;;
         form-studio) deployer_form_studio ;;
+        sites) deployer_sites ;;
         *) echo "Appli inconnue : $appli" >&2; exit 1 ;;
     esac
 done

@@ -9,13 +9,14 @@ on:
       - 'form-pilot/**'
       - 'compte/**'
       - 'form-studio/**'
+      - 'sites/**'
   workflow_dispatch:
     inputs:
       appli:
         description: 'Appli à déployer (« test » vérifie seulement la connexion)'
         type: choice
         default: test
-        options: [test, form-pilot, compte, form-studio, tout]
+        options: [test, form-pilot, compte, form-studio, sites, tout]
 
 # Un seul déploiement à la fois ; un déploiement en cours n'est jamais interrompu.
 concurrency:
@@ -42,13 +43,14 @@ jobs:
             form-pilot: 'form-pilot/**'
             compte: 'compte/**'
             form-studio: 'form-studio/**'
+            sites: 'sites/**'
       - id: liste
         env:
           CHOIX: ${{ inputs.appli }}
           MODIFIEES: ${{ steps.filtre.outputs.changes }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            if [ "$CHOIX" = "tout" ]; then liste="form-pilot compte form-studio"; else liste="$CHOIX"; fi
+            if [ "$CHOIX" = "tout" ]; then liste="form-pilot compte form-studio sites"; else liste="$CHOIX"; fi
           else
             liste=$(echo "$MODIFIEES" | jq -r 'join(" ")')
           fi
