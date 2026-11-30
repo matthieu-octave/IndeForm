@@ -34,17 +34,17 @@
         <article class="panel">
             <div class="panel-heading"><div><p class="eyebrow">{{ $period->locale('fr')->translatedFormat('F Y') }}</p><h2>{{ $interventions->count() }} intervention{{ $interventions->count() > 1 ? 's' : '' }}</h2></div><a class="text-link" href="{{ route('invoices.index', ['month' => $month]) }}">Préparer le récapitulatif</a></div>
             @if ($interventions->isNotEmpty())
-                <div class="table-wrap"><table>
+                <div class="table-wrap"><table class="responsive-table">
                     <thead><tr><th>Date</th><th>Intervention</th><th>Client</th><th>Horaires</th><th>Durée</th><th>État</th><th>Agenda</th><th></th></tr></thead>
                     <tbody>@foreach ($interventions as $intervention)
                         <tr>
-                            <td><strong>{{ $intervention->scheduled_on->format('d/m') }}</strong><small>{{ $intervention->scheduled_on->locale('fr')->translatedFormat('D') }}</small></td>
-                        <td><strong>{{ $intervention->calendar_label }}</strong><small>{{ $intervention->location }}</small></td>
-                            <td>{{ $intervention->client->name }}</td>
-                            <td>{{ substr($intervention->starts_at, 0, 5) }}–{{ substr($intervention->ends_at, 0, 5) }}</td>
-                            <td>{{ number_format($intervention->hours, 2, ',', ' ') }} h</td>
-                        <td><span class="badge badge-{{ $intervention->status }}">{{ $intervention->status_label }}</span>@if($intervention->invoiceLine)<small class="invoiced-note">Facturée</small>@endif</td>
-                            <td><span class="badge badge-pub-{{ $intervention->publication_state }}">{{ $intervention->publication_label }}</span></td>
+                            <td class="cell-date" data-label="Date"><strong>{{ $intervention->scheduled_on->format('d/m') }}</strong><small>{{ $intervention->scheduled_on->locale('fr')->translatedFormat('D') }}</small></td>
+                        <td class="cell-main" data-label="Intervention"><strong>{{ $intervention->calendar_label }}</strong><small>{{ $intervention->location }}</small></td>
+                            <td data-label="Client">{{ $intervention->client->name }}</td>
+                            <td data-label="Horaires">{{ substr($intervention->starts_at, 0, 5) }}–{{ substr($intervention->ends_at, 0, 5) }}</td>
+                            <td data-label="Durée">{{ number_format($intervention->hours, 2, ',', ' ') }} h</td>
+                        <td data-label="État"><span class="badge badge-{{ $intervention->status }}">{{ $intervention->status_label }}</span>@if($intervention->invoiceLine)<small class="invoiced-note">Facturée</small>@endif</td>
+                            <td data-label="Agenda"><span class="badge badge-pub-{{ $intervention->publication_state }}">{{ $intervention->publication_label }}</span></td>
                             <td class="row-actions">@if(!$intervention->invoiceLine)<a class="text-link" href="{{ route('interventions.edit', $intervention) }}">Modifier</a><form method="POST" action="{{ route('interventions.destroy', $intervention) }}" onsubmit="return confirm('Supprimer cette intervention ?')">@csrf @method('DELETE')<button class="link-button" type="submit">Supprimer</button></form>@else<span class="muted">Verrouillée</span>@endif</td>
                         </tr>
                     @endforeach</tbody>

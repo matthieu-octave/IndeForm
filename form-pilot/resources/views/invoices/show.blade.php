@@ -20,10 +20,10 @@
 
     <article class="panel">
         <div class="panel-heading"><div><p class="eyebrow">Détail</p><h2>Prestations incluses</h2></div><span class="badge {{ $invoice->status === 'draft' ? 'badge-draft' : 'badge-confirmed' }}">{{ $invoice->status_label }}</span></div>
-        <div class="table-wrap"><table>
+        <div class="table-wrap"><table class="responsive-table">
             <thead><tr><th>Date</th><th>Prestation</th><th>Durée</th><th>Tarif HT</th><th class="amount">Montant HT</th></tr></thead>
             <tbody>@foreach($invoice->lines as $line)
-                <tr><td>{{ $line->service_date->format('d/m/Y') }}</td><td><strong>{{ $line->description }}</strong></td><td>{{ number_format($line->quantity_minutes / 60, 2, ',', ' ') }} h</td><td>{{ number_format($line->unit_price_cents / 100, 2, ',', ' ') }} €/h</td><td class="amount">{{ number_format($line->subtotal_cents / 100, 2, ',', ' ') }} €</td></tr>
+                <tr><td data-label="Date">{{ $line->service_date->format('d/m/Y') }}</td><td class="cell-main" data-label="Prestation"><strong>{{ $line->description }}</strong></td><td data-label="Durée">{{ number_format($line->quantity_minutes / 60, 2, ',', ' ') }} h</td><td data-label="Tarif HT">{{ number_format($line->unit_price_cents / 100, 2, ',', ' ') }} €/h</td><td class="amount" data-label="Montant HT">{{ number_format($line->subtotal_cents / 100, 2, ',', ' ') }} €</td></tr>
             @endforeach</tbody>
         </table></div>
     </article>

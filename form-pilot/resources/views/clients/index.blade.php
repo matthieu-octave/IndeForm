@@ -31,14 +31,14 @@
         <article class="panel panel-wide">
             <div class="panel-heading"><div><p class="eyebrow">Portefeuille</p><h2>{{ $clients->count() }} client{{ $clients->count() > 1 ? 's' : '' }}</h2></div></div>
             @if ($clients->isNotEmpty())
-                <div class="table-wrap"><table>
+                <div class="table-wrap"><table class="responsive-table">
                     <thead><tr><th>Client</th><th>Convention calendrier</th><th>Tarif HT</th><th>État</th><th></th></tr></thead>
                     <tbody>@foreach ($clients as $client)
                         <tr>
-                            <td><strong>{{ $client->name }}</strong><small>{{ $client->billing_email }}</small></td>
-                            <td><strong>{{ $client->calendar_display_name }}</strong><small>{{ $client->module_reference_required ? 'Référence module requise' : 'Référence module facultative' }}</small></td>
-                            <td>{{ number_format($client->hourly_rate_cents / 100, 2, ',', ' ') }} €/h</td>
-                            <td><span class="badge {{ $client->active ? 'badge-confirmed' : 'badge-cancelled' }}">{{ $client->active ? 'Actif' : 'Inactif' }}</span></td>
+                            <td class="cell-main" data-label="Client"><strong>{{ $client->name }}</strong><small>{{ $client->billing_email }}</small></td>
+                            <td class="cell-main" data-label="Convention calendrier"><strong>{{ $client->calendar_display_name }}</strong><small>{{ $client->module_reference_required ? 'Référence module requise' : 'Référence module facultative' }}</small></td>
+                            <td data-label="Tarif HT">{{ number_format($client->hourly_rate_cents / 100, 2, ',', ' ') }} €/h</td>
+                            <td data-label="État"><span class="badge {{ $client->active ? 'badge-confirmed' : 'badge-cancelled' }}">{{ $client->active ? 'Actif' : 'Inactif' }}</span></td>
                             <td class="row-actions"><a class="text-link" href="{{ route('invoices.index', ['client' => $client->id]) }}">Voir les factures</a><a class="text-link" href="{{ route('clients.edit', $client) }}">Modifier</a>
                                 <form method="POST" action="{{ route('clients.destroy', $client) }}" onsubmit="return confirm('Supprimer ce client ?')">@csrf @method('DELETE')<button class="link-button" type="submit">Supprimer</button></form>
                             </td>

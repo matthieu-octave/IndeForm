@@ -73,16 +73,16 @@
         </div>
         @if ($recentInvoices->isNotEmpty())
             <div class="table-wrap">
-                <table>
+                <table class="responsive-table">
                     <thead><tr><th>Client</th><th>Période</th><th>Lignes</th><th class="amount">Total</th><th>État</th></tr></thead>
                     <tbody>
                     @foreach ($recentInvoices as $invoice)
                         <tr>
-                            <td><strong>{{ $invoice->client->name }}</strong></td>
-                            <td>{{ $invoice->period->locale('fr')->translatedFormat('F Y') }}</td>
-                            <td>{{ $invoice->lines()->count() }}</td>
-                            <td class="amount">{{ number_format($invoice->total_cents / 100, 2, ',', ' ') }} €</td>
-                            <td><span class="badge {{ $invoice->status === 'draft' ? 'badge-draft' : 'badge-confirmed' }}">{{ $invoice->status_label }}</span></td>
+                            <td class="cell-main" data-label="Client"><strong>{{ $invoice->client->name }}</strong></td>
+                            <td data-label="Période">{{ $invoice->period->locale('fr')->translatedFormat('F Y') }}</td>
+                            <td data-label="Lignes">{{ $invoice->lines()->count() }}</td>
+                            <td class="amount" data-label="Total">{{ number_format($invoice->total_cents / 100, 2, ',', ' ') }} €</td>
+                            <td data-label="État"><span class="badge {{ $invoice->status === 'draft' ? 'badge-draft' : 'badge-confirmed' }}">{{ $invoice->status_label }}</span></td>
                         </tr>
                     @endforeach
                     </tbody>
