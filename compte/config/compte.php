@@ -33,6 +33,9 @@ return [
     'backup_days' => 14,
     'backup_dir' => env('BACKUP_DIR', (getenv('HOME') ?: '/tmp').'/backups/compte'),
 
+    /* Adresse prévenue à chaque nouveau retour de la bêta (par défaut : adresse de contact de l'éditeur). */
+    'feedback_email' => env('FEEDBACK_EMAIL') ?: null,
+
     /* Durée de validité d'une invitation (console d'administration), en jours. */
     'invitation_days' => 7,
 ];

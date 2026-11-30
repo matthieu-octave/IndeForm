@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmailVerificationController;
+use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\PasswordResetController;
 use Illuminate\Support\Facades\Route;
@@ -40,5 +41,13 @@ Route::middleware('auth')->group(function () {
         Route::put('compte/profil', [AccountController::class, 'updateProfile'])->name('account.profile');
         Route::put('compte/espace', [AccountController::class, 'updateWorkspace'])->name('account.workspace');
         Route::put('compte/mot-de-passe', [AccountController::class, 'updatePassword'])->name('account.password')->middleware('throttle:6,1');
+
+        // Messagerie de la bêta (retours, bugs, suggestions).
+        Route::get('retours', [FeedbackController::class, 'index'])->name('feedback.index');
+        Route::get('retours/nouveau', [FeedbackController::class, 'create'])->name('feedback.create');
+        Route::post('retours', [FeedbackController::class, 'store'])->name('feedback.store')->middleware('throttle:10,1');
+        Route::get('retours/{feedback}', [FeedbackController::class, 'show'])->name('feedback.show');
+        Route::post('retours/{feedback}/messages', [FeedbackController::class, 'reply'])->name('feedback.reply')->middleware('throttle:20,1');
+        Route::get('retours/{feedback}/capture', [FeedbackController::class, 'screenshot'])->name('feedback.screenshot');
     });
 });

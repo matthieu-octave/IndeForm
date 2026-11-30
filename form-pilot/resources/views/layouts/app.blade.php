@@ -31,6 +31,7 @@
             <a class="{{ request()->routeIs('business.*') ? 'is-active' : '' }}" href="{{ route('business.edit') }}">Entreprise</a>
             @if (\App\Support\Indeform::enabled())
                 <a href="{{ session('indeform.account_url', \App\Support\Indeform::accountUrl()) }}">Mon compte</a>
+                <a class="nav-feedback" href="{{ \App\Support\Indeform::feedbackUrl(request()->fullUrl()) }}" target="_blank" rel="noopener" title="Signaler un bug, proposer une idée (s’ouvre dans un nouvel onglet)">Signaler un problème</a>
             @endif
             <form method="POST" action="{{ route('logout') }}" class="logout-form">
                 @csrf
