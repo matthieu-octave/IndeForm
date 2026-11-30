@@ -31,6 +31,12 @@ class Suite
      *
      * @return array{0: string, 1: ?string}
      */
+    /** URL d’un fichier publié dans public/vendor/indeform, versionnée par sa date de modification. */
+    public static function asset(string $file): string
+    {
+        return asset('vendor/indeform/'.$file).'?v='.(@filemtime(public_path('vendor/indeform/'.$file)) ?: '0');
+    }
+
     public static function splitName(string $name): array
     {
         $parts = explode('’', $name, 2);
