@@ -20,6 +20,10 @@
         @if (auth()->user()->hasVerifiedEmail())
             <a href="{{ route('home') }}" @class(['is-active' => request()->routeIs('home')])>Tableau de bord</a>
             <a href="{{ route('account.show') }}" @class(['is-active' => request()->routeIs('account.*')])>Mon compte</a>
+            @php($feedbackUnread = \App\Models\Feedback::where('user_id', auth()->id())->where('unread_by_user', true)->count())
+            <a href="{{ route('feedback.index') }}" @class(['is-active' => request()->routeIs('feedback.*')])>Retours bêta
+                @if ($feedbackUnread)<span class="nav-count" title="Nouvelles réponses">{{ $feedbackUnread }}</span>@endif
+            </a>
         @endif
     @endauth
     <x-slot:menu>

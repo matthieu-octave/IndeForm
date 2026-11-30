@@ -27,6 +27,12 @@ class Indeform
         return config('indeform.url').'/'.ltrim($path, '/');
     }
 
+    /** Formulaire de retour de la bêta (messagerie du Compte), avec la page en cours pour le diagnostic. */
+    public static function feedbackUrl(?string $page = null): string
+    {
+        return self::accountUrl('retours/nouveau').'?'.http_build_query(array_filter(['module' => 'pilot', 'page' => $page]));
+    }
+
     /** Adresse de déconnexion globale : le Compte ferme sa session, révoque les jetons et revient ici. */
     public static function logoutUrl(): string
     {

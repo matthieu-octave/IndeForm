@@ -305,3 +305,4 @@ img,svg,video { max-width:100%; }
     .nav-toggle { padding:0 12px; }
     .intervention-form,.connection-sync-form { grid-template-columns:1fr; }
 }
+.site-header nav a.nav-feedback { color: var(--orange, #f19224); }
