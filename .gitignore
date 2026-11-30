@@ -4,3 +4,4 @@
 # Journal de temps : reste local (dépôt public)
 /journal/*.xlsx
 /journal/archives/
+.env
