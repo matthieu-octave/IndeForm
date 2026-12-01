@@ -14,7 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        //
+        $middleware->web(prepend: [\App\Http\Middleware\ServerTiming::class]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         // Jeton CSRF expiré (419) : page restée ouverte au-delà de la durée de session, ou page servie

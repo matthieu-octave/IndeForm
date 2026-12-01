@@ -75,6 +75,8 @@ deployer_form_pilot() {
     php artisan optimize:clear
     php artisan optimize
     cp public/css/app.css "$PILOT_PUBLIC/css/app.css"
+    # Favicons : sans eux, chaque page déclenche un 404 traité par Laravel.
+    cp public/favicon.svg public/favicon.ico "$PILOT_PUBLIC/"
     echo "Form'Pilot est à jour : $COMMIT"
 }
 
