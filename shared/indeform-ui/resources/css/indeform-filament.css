@@ -35,3 +35,24 @@
 
 /* Composants */
 .fi-section, .fi-ta-ctn, .fi-wi-stats-overview-stat { border-radius: var(--radius) !important; }
+
+/*
+ * Mode sombre (classe .dark posée par Filament sur <html>, bascule Clair / Sombre / Système du menu utilisateur).
+ * On ne redéfinit que les jetons : barre du haut, en-tête latéral et logo sont déjà sur fond anthracite.
+ */
+html.dark {
+    --ink: #e8ebe6;
+    --muted: #a3ada5;
+    --line: #2f352f;
+    --surface: #1a1d1a;
+    --canvas: #111311;
+    --link: #f5a54a;
+    --link-hover: #f8bd78;
+    --slate: #262b26;
+    --mint: rgb(10 150 80 / 18%);
+    color-scheme: dark;
+}
+html.dark .fi-topbar, html.dark .fi-sidebar-header { background: #0b0d0b !important; }
+html.dark .fi-sidebar { border-inline-end: 1px solid var(--line); }
+html.dark .if-menu-panel { box-shadow: 0 22px 60px rgb(0 0 0 / 55%); }
+html.dark .if-switcher-item .badge-soon { background: #2c312c; color: #b8c0b9; }

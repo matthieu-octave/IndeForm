@@ -25,7 +25,8 @@ class IndeformFilament
                 'warning' => Color::hex('#a4600b'),
                 'gray' => Color::Stone,
             ])
-            ->darkMode(false)
+            // Mode sombre : bascule Clair / Sombre / Système dans le menu utilisateur (Système par défaut).
+            ->darkMode(true)
             ->brandName('Indé’Form · Administration')
             ->brandLogo(fn () => view('indeform::filament.logo'))
             ->brandLogoHeight('2.625rem')
