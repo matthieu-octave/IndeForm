@@ -9,12 +9,17 @@
         {
             "type": "path",
             "url": "../shared/indeform-ui"
+        },
+        {
+            "type": "path",
+            "url": "../shared/indeform-sso"
         }
     ],
     "require": {
         "php": "^8.2",
         "laravel/framework": "^12.0",
         "laravel/tinker": "^2.10.1",
+        "mowd/indeform-sso": "^1.0",
         "mowd/indeform-ui": "^1.0"
     },
     "require-dev": {

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "caa0d19e8e111d0249d45ef1366d6abc",
+    "content-hash": "3d97b810f4773a8fd169c106ae2a4193",
     "packages": [
         {
             "name": "brick/math",
@@ -2132,6 +2132,34 @@
                 }
             ],
             "time": "2026-11-16T10:43:05+00:00"
+        },
+        {
+            "name": "mowd/indeform-sso",
+            "version": "1.0.0",
+            "dist": {
+                "type": "path",
+                "url": "../shared/indeform-sso",
+                "reference": "0c1a5e334c30d6291e6efb6de143da8d6178a5e1"
+            },
+            "require": {
+                "illuminate/database": "^12.0",
+                "illuminate/http": "^12.0",
+                "illuminate/support": "^12.0",
+                "php": "^8.2"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Mowd\\IndeformSso\\": "src/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "Client du Compte Indé’Form (connexion unique OAuth 2 + PKCE) partagé par les modules de la suite.",
+            "transport-options": {
+                "relative": true
+            }
         },
         {
             "name": "mowd/indeform-ui",
@@ -8518,5 +8546,5 @@
         "php": "^8.2"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.11.0"
 }
