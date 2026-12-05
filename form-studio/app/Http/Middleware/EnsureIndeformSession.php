@@ -3,96 +3,25 @@
 namespace App\Http\Middleware;
 
 use App\Http\Controllers\IndeformAuthController;
-use App\Support\Indeform;
-use Closure;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Symfony\Component\HttpFoundation\Response;
+use Illuminate\Http\RedirectResponse;
+use Mowd\IndeformSso\Http\Middleware\EnsureIndeformSession as BaseEnsureIndeformSession;
 
-/**
- * Connexion unique : toutes les 15 minutes au plus, revérifie la session auprès du Compte Indé'Form
- * (GET /api/v1/me, en renouvelant le jeton si besoin). C'est ce qui propage une déconnexion
- * ou un changement de droits sans worker (spec § 4.3, étape 5).
- *  - jeton refusé : déconnexion locale ;
- *  - module absent, suspendu ou résilié : page d'information ;
- *  - module en lecture seule (grace) : seules les lectures et l'export passent.
- */
-class EnsureIndeformSession
+/** Revérification périodique de la session auprès du Compte (voir shared/indeform-sso). */
+class EnsureIndeformSession extends BaseEnsureIndeformSession
 {
-    public function handle(Request $request, Closure $next): Response
+    protected function syncUser(array $me): void
     {
-        $user = $request->user();
-        if (! Indeform::enabled() || ! $user) {
-            return $next($request);
-        }
-
-        $checkedAt = (int) $request->session()->get('indeform.checked_at', 0);
-        if (now()->getTimestamp() - $checkedAt >= config('indeform.check_minutes') * 60) {
-            $result = $this->check($user);
-            if ($result === 'revoked') {
-                Indeform::forgetTokens($user);
-                Auth::logout();
-                $request->session()->invalidate();
-                $request->session()->regenerateToken();
-
-                return redirect()->route('login')->with('indeform_error', 'Votre session Indé’Form a pris fin. Reconnectez-vous.');
-            }
-        }
-
-        $status = $request->session()->get('indeform.module_status', 'none');
-        if (! in_array($status, Indeform::ACCESS_STATUSES, true)) {
-            return redirect()->route('indeform.unavailable');
-        }
-        // Lecture seule : l'export (GET) et la suppression de ses données (RGPD) restent possibles.
-        if ($status === 'grace' && ! $request->isMethodSafe() && ! $request->routeIs('logout', 'account.destroy')) {
-            return back()->withErrors(['grace' => 'Votre abonnement Form’Studio est terminé : vos données restent consultables et exportables, mais ne peuvent plus être modifiées.']);
-        }
-
-        return $next($request);
+        IndeformAuthController::syncUser($me);
     }
 
-    /** @return 'ok'|'revoked'|'unreachable' */
-    private function check($user): string
+    // L'export (GET) et la suppression de ses données (RGPD) restent possibles en lecture seule.
+    protected function graceAllowedRoutes(): array
     {
-        if (! $user->indeform_access_token || $user->indeform_token_expires_at?->isPast()) {
-            $refresh = Indeform::refresh($user);
-            if ($refresh !== 'ok') {
-                return $this->unreachableOr($refresh);
-            }
-        }
-
-        $me = Indeform::me($user->indeform_access_token);
-        if ($me['status'] === 401) {
-            $refresh = Indeform::refresh($user);
-            if ($refresh !== 'ok') {
-                return $this->unreachableOr($refresh);
-            }
-            $me = Indeform::me($user->indeform_access_token);
-        }
-
-        if ($me['status'] === 200 && isset($me['body']['user']['uuid']) && $me['body']['user']['uuid'] === $user->uuid) {
-            IndeformAuthController::syncUser($me['body']);
-            IndeformAuthController::rememberCheck($me['body']);
-
-            return 'ok';
-        }
-        if (in_array($me['status'], [401, 403], true) || $me['status'] === 200) {
-            return 'revoked';
-        }
-
-        return $this->unreachableOr('unreachable');
+        return ['logout', 'account.destroy'];
     }
 
-    /**
-     * Compte injoignable : on garde la session (droits de la dernière vérification) et on réessaie dans 1 minute.
-     */
-    private function unreachableOr(string $refresh): string
+    protected function graceResponse(): RedirectResponse
     {
-        if ($refresh === 'rejected') {
-            return 'revoked';
-        }
-        session()->put('indeform.checked_at', now()->getTimestamp() - (config('indeform.check_minutes') - 1) * 60);
-
-        return 'unreachable';
+        return back()->withErrors(['grace' => 'Votre abonnement Form’Studio est terminé : vos données restent consultables et exportables, mais ne peuvent plus être modifiées.']);
     }
 }

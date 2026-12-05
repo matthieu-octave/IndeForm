@@ -135,6 +135,14 @@ class Indeform
         return 'none';
     }
 
+    /** Garde en session le résultat d'une vérification /me : date, statut du module, adresse du Compte. */
+    public static function rememberCheck(array $me): void
+    {
+        session()->put('indeform.checked_at', now()->getTimestamp());
+        session()->put('indeform.module_status', self::moduleStatus($me));
+        session()->put('indeform.account_url', $me['account_url'] ?? self::accountUrl());
+    }
+
     /** @return array|false|null false = refusé par le Compte, null = Compte injoignable */
     private static function token(array $params): array|false|null
     {
