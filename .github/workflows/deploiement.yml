@@ -9,6 +9,7 @@ on:
       - 'form-pilot/**'
       - 'compte/**'
       - 'form-studio/**'
+      - 'shared/indeform-sso/**'
   workflow_dispatch:
     inputs:
       appli:
@@ -39,9 +40,13 @@ jobs:
         if: github.event_name == 'push'
         with:
           filters: |
-            form-pilot: 'form-pilot/**'
+            form-pilot:
+              - 'form-pilot/**'
+              - 'shared/indeform-sso/**'
             compte: 'compte/**'
-            form-studio: 'form-studio/**'
+            form-studio:
+              - 'form-studio/**'
+              - 'shared/indeform-sso/**'
       - id: liste
         env:
           CHOIX: ${{ inputs.appli }}

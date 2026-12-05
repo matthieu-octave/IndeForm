@@ -1,0 +1,161 @@
+<?php
+
+namespace Mowd\IndeformSso;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+
+/**
+ * Client du Compte Indé'Form (connexion unique OAuth 2 + PKCE, voir docs/spec-compte-indeform.md § 4).
+ * Partagé par les modules : le comportement propre à un module se règle dans config/indeform.php.
+ * Appels HTTP synchrones à délai court : l'hébergement n'a pas de file d'attente.
+ */
+class Indeform
+{
+    /** Statuts de module qui donnent accès (grace = lecture seule et export). */
+    public const ACCESS_STATUSES = ['trial', 'active', 'grace'];
+
+    public static function enabled(): bool
+    {
+        return config('indeform.auth_mode') === 'indeform';
+    }
+
+    public static function accountUrl(string $path = 'compte'): string
+    {
+        return config('indeform.url').'/'.ltrim($path, '/');
+    }
+
+    /** Adresse de déconnexion globale : le Compte ferme sa session, révoque les jetons et revient ici. */
+    public static function logoutUrl(): string
+    {
+        return config('indeform.url').'/deconnexion?'.http_build_query(['retour' => url('/')]);
+    }
+
+    /**
+     * Adresse d'autorisation, avec state et code_verifier gardés en session.
+     */
+    public static function authorizeUrl(): string
+    {
+        $state = Str::random(40);
+        $verifier = Str::random(64);
+        session()->put('indeform.oauth', ['state' => $state, 'verifier' => $verifier]);
+
+        $challenge = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
+
+        return config('indeform.url').'/oauth/authorize?'.http_build_query([
+            'client_id' => config('indeform.client_id'),
+            'redirect_uri' => config('indeform.redirect_uri'),
+            'response_type' => 'code',
+            'scope' => config('indeform.scopes'),
+            'state' => $state,
+            'code_challenge' => $challenge,
+            'code_challenge_method' => 'S256',
+        ]);
+    }
+
+    /**
+     * Échange le code contre des jetons.
+     *
+     * @return array{access_token: string, refresh_token: string, expires_in: int}|null
+     */
+    public static function exchangeCode(string $code, string $verifier): ?array
+    {
+        return self::token([
+            'grant_type' => 'authorization_code',
+            'redirect_uri' => config('indeform.redirect_uri'),
+            'code' => $code,
+            'code_verifier' => $verifier,
+        ]) ?: null;
+    }
+
+    /**
+     * Renouvelle le jeton d'accès (le Compte renvoie aussi un nouveau jeton de rafraîchissement).
+     *
+     * @return 'ok'|'rejected'|'unreachable'
+     */
+    public static function refresh(Model $user): string
+    {
+        if (! $user->indeform_refresh_token) {
+            return 'rejected';
+        }
+        $tokens = self::token(['grant_type' => 'refresh_token', 'refresh_token' => $user->indeform_refresh_token, 'scope' => config('indeform.scopes')]);
+        if ($tokens === null) {
+            return 'unreachable';
+        }
+        if ($tokens === false) {
+            return 'rejected';
+        }
+        self::storeTokens($user, $tokens);
+
+        return 'ok';
+    }
+
+    public static function storeTokens(Model $user, array $tokens): void
+    {
+        $user->forceFill([
+            'indeform_access_token' => $tokens['access_token'],
+            'indeform_refresh_token' => $tokens['refresh_token'] ?? $user->indeform_refresh_token,
+            'indeform_token_expires_at' => now()->addSeconds((int) ($tokens['expires_in'] ?? 3600)),
+        ])->save();
+    }
+
+    public static function forgetTokens(Model $user): void
+    {
+        $user->forceFill(['indeform_access_token' => null, 'indeform_refresh_token' => null, 'indeform_token_expires_at' => null])->save();
+    }
+
+    /**
+     * GET /api/v1/me.
+     *
+     * @return array{status: int, body: ?array} status 0 = Compte injoignable
+     */
+    public static function me(string $accessToken): array
+    {
+        try {
+            $response = self::http()->withToken($accessToken)->get(config('indeform.url').'/api/v1/me');
+        } catch (ConnectionException) {
+            return ['status' => 0, 'body' => null];
+        }
+
+        return ['status' => $response->status(), 'body' => $response->successful() ? $response->json() : null];
+    }
+
+    /** Statut du module de l'application dans une réponse /me (« none » s'il n'y figure pas). */
+    public static function moduleStatus(array $me): string
+    {
+        foreach ($me['modules'] ?? [] as $module) {
+            if (($module['code'] ?? null) === config('indeform.module_code')) {
+                return (string) ($module['status'] ?? 'none');
+            }
+        }
+
+        return 'none';
+    }
+
+    /** @return array|false|null false = refusé par le Compte, null = Compte injoignable */
+    private static function token(array $params): array|false|null
+    {
+        try {
+            $response = self::http()->asForm()->post(config('indeform.url').'/oauth/token', $params + [
+                'client_id' => config('indeform.client_id'),
+                'client_secret' => config('indeform.client_secret'),
+            ]);
+        } catch (ConnectionException) {
+            return null;
+        }
+
+        if ($response->serverError()) {
+            return null;
+        }
+
+        return $response->successful() && $response->json('access_token') ? $response->json() : false;
+    }
+
+    private static function http(): PendingRequest
+    {
+        return Http::acceptJson()->timeout(config('indeform.timeout'));
+    }
+}

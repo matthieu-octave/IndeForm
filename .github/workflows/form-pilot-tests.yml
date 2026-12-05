@@ -2,10 +2,10 @@ name: Form'Pilot – tests
 
 on:
   pull_request:
-    paths: ['form-pilot/**', '.github/workflows/form-pilot-tests.yml']
+    paths: ['form-pilot/**', 'shared/indeform-sso/**', '.github/workflows/form-pilot-tests.yml']
   push:
     branches: [main]
-    paths: ['form-pilot/**', '.github/workflows/form-pilot-tests.yml']
+    paths: ['form-pilot/**', 'shared/indeform-sso/**', '.github/workflows/form-pilot-tests.yml']
 
 jobs:
   tests:
