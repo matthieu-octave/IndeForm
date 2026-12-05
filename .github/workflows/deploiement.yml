@@ -32,7 +32,7 @@ jobs:
     outputs:
       liste: ${{ steps.liste.outputs.liste }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: github.event_name == 'push'
       - uses: dorny/paths-filter@v3
         id: filtre
@@ -62,7 +62,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Clé SSH
         env:
