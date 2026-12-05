@@ -59,7 +59,7 @@ class IndeformAuthController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
-        self::rememberCheck($body);
+        Indeform::rememberCheck($body);
 
         if (! in_array(Indeform::moduleStatus($body), Indeform::ACCESS_STATUSES, true)) {
             return redirect()->route('indeform.unavailable');
@@ -109,13 +109,6 @@ class IndeformAuthController extends Controller
     }
 
     /** Garde en session le résultat de /me et l'heure de la vérification (cache de 15 minutes). */
-    public static function rememberCheck(array $me): void
-    {
-        session()->put('indeform.checked_at', now()->getTimestamp());
-        session()->put('indeform.module_status', Indeform::moduleStatus($me));
-        session()->put('indeform.account_url', $me['account_url'] ?? Indeform::accountUrl());
-    }
-
     private function fail(string $message): RedirectResponse
     {
         return redirect()->route('login')->with('indeform_error', $message);

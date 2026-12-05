@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Http\Middleware;
+namespace Mowd\IndeformSso\Http\Middleware;
 
-use App\Support\Indeform;
 use Closure;
 use Illuminate\Http\Request;
+use Mowd\IndeformSso\Indeform;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Connexion par mot de passe propre à Form'Pilot : inexistante quand la connexion unique est active. */
+/** Écrans propres à la connexion locale (inscription, mot de passe…) : retirés en connexion unique. */
 class LocalAuthOnly
 {
     public function handle(Request $request, Closure $next): Response

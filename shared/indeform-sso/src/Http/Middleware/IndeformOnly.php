@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Http\Middleware;
+namespace Mowd\IndeformSso\Http\Middleware;
 
-use App\Support\Indeform;
 use Closure;
 use Illuminate\Http\Request;
+use Mowd\IndeformSso\Indeform;
 use Symfony\Component\HttpFoundation\Response;
 
 /** Routes de la connexion unique : inexistantes en connexion locale (AUTH_MODE=local). */

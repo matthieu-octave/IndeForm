@@ -10,8 +10,8 @@ use App\Http\Controllers\InterventionPublicationController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\SessionController;
 use App\Http\Middleware\EnsureIndeformSession;
-use App\Http\Middleware\IndeformOnly;
-use App\Http\Middleware\LocalAuthOnly;
+use Mowd\IndeformSso\Http\Middleware\IndeformOnly;
+use Mowd\IndeformSso\Http\Middleware\LocalAuthOnly;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/confidentialite', 'legal.privacy')->name('legal.privacy');

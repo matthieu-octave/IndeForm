@@ -10,8 +10,8 @@ use App\Http\Controllers\SessionStepController;
 use App\Http\Controllers\SessionTemplateController;
 use App\Http\Controllers\TeachingSessionController;
 use App\Http\Middleware\EnsureIndeformSession;
-use App\Http\Middleware\IndeformOnly;
-use App\Http\Middleware\LocalAuthOnly;
+use Mowd\IndeformSso\Http\Middleware\IndeformOnly;
+use Mowd\IndeformSso\Http\Middleware\LocalAuthOnly;
 use Illuminate\Support\Facades\Route;
 
 Route::view('mentions-legales', 'legal.mentions')->name('legal.notice');
