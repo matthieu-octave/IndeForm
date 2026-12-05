@@ -1,0 +1,16 @@
+version: 2
+updates:
+  - package-ecosystem: composer
+    directories: ["/compte", "/form-pilot", "/form-studio"]
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: npm
+    directories: ["/compte", "/form-pilot", "/form-studio"]
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
