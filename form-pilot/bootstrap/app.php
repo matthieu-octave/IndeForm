@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\SessionController;
+use App\Http\Middleware\ServerTiming;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -14,7 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        $middleware->web(prepend: [\App\Http\Middleware\ServerTiming::class]);
+        $middleware->web(prepend: [ServerTiming::class]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         // Jeton CSRF expiré (419) : page restée ouverte au-delà de la durée de session, ou page servie

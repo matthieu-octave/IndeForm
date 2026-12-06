@@ -10,7 +10,10 @@ use InvalidArgumentException;
 
 class CalendarImportService
 {
-    public function __construct(private readonly CalendarEventTitleParser $titleParser) {}
+    public function __construct(
+        private readonly CalendarEventTitleParser $titleParser,
+        private readonly WorkDuration $workDuration,
+    ) {}
 
     /**
      * Importe un événement déjà normalisé par un connecteur calendrier.
@@ -50,8 +53,13 @@ class CalendarImportService
 
         $intervention->fill($attributes);
 
-        if ($intervention->isDirty()) {
+        // Seule la durée change (règle de pause revue, événement identique) : on corrige sans
+        // renvoyer l'intervention en validation.
+        if ($intervention->isDirty() && array_keys($intervention->getDirty()) !== ['duration_minutes']) {
             $intervention->status = 'pending_validation';
+        }
+
+        if ($intervention->isDirty()) {
             $intervention->save();
         }
 
@@ -106,7 +114,7 @@ class CalendarImportService
             'scheduled_on' => $startsAt->toDateString(),
             'starts_at' => $startsAt->format('H:i'),
             'ends_at' => $endsAt->format('H:i'),
-            'duration_minutes' => $startsAt->diffInMinutes($endsAt),
+            'duration_minutes' => $this->workDuration->minutes($userId, $startsAt->format('H:i'), $endsAt->format('H:i')),
             'location' => filled($event['location'] ?? null) ? Str::substr($event['location'], 0, 255) : null,
         ];
     }

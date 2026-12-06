@@ -3,6 +3,13 @@
 return [
     'legacy_owner_email' => env('FORMPILOT_LEGACY_OWNER_EMAIL'),
 
+    // Pause méridienne par défaut (réglable dans le profil de l'entreprise), déduite des
+    // créneaux qui l'englobent : une journée 9h-17h compte 7 h.
+    'lunch_break' => [
+        'start' => env('LUNCH_BREAK_START', '12:00'),
+        'end' => env('LUNCH_BREAK_END', '13:00'),
+    ],
+
     /* Éditeur et hébergeur (mentions légales et politique de confidentialité, mêmes valeurs que Form'Studio). */
     'publisher' => [
         'name' => 'Matthieu Octave',

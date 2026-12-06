@@ -6,6 +6,7 @@ use App\Models\Client;
 use App\Models\Intervention;
 use App\Services\GoogleCalendarOAuthService;
 use App\Services\OutlookCalendarOAuthService;
+use App\Services\WorkDuration;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -219,7 +220,7 @@ class InterventionController extends Controller
 
         return [
             ...$attributes,
-            'duration_minutes' => $start->diffInMinutes($end),
+            'duration_minutes' => app(WorkDuration::class)->minutes($request->user()->id, $attributes['starts_at'], $attributes['ends_at']),
             'is_billable' => $request->boolean('is_billable'),
         ];
     }
