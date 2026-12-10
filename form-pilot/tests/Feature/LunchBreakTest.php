@@ -101,6 +101,50 @@ class LunchBreakTest extends TestCase
         $this->assertSame(44_000, $issued->fresh()->total_cents);
     }
 
+    public function test_a_client_can_have_its_own_lunch_break(): void
+    {
+        $this->signIn();
+        $mewo = $this->client();
+        $other = Client::forUser(auth()->id())->create(['name' => 'BPC', 'hourly_rate_cents' => 5_000]);
+        $duration = app(WorkDuration::class);
+
+        $mewo->update(['lunch_break_start' => '12:30', 'lunch_break_end' => '14:00']);
+
+        $this->assertSame(390, $duration->minutes(auth()->id(), '09:00', '17:00', $mewo->id));
+        $this->assertSame(420, $duration->minutes(auth()->id(), '09:00', '17:00', $other->id));
+        // 9h-13h englobait 12h-13h mais pas 12h30-14h : la matinée reste entière chez ce client.
+        $this->assertSame(240, $duration->minutes(auth()->id(), '09:00', '13:00', $mewo->id));
+        $this->assertSame(['12:30', '14:00'], $duration->breakFor(auth()->id(), $mewo->id));
+        $this->assertSame(['12:00', '13:00'], $duration->breakFor(auth()->id(), $other->id));
+    }
+
+    public function test_saving_a_client_lunch_break_recalculates_its_interventions_and_the_agenda(): void
+    {
+        $this->signIn();
+        $client = $this->client();
+        $day = $this->intervention($client, 'day-5', '2026-12-09');
+        $day->update(['duration_minutes' => 420]);
+        $issuedDay = $this->intervention($client, 'day-6', '2026-10-15');
+        app(InvoiceDraftService::class)->createForMonth('2026-10', auth()->id())->first()->update(['status' => 'issued']);
+
+        $this->put(route('clients.update', $client), [
+            'name' => 'MEWO', 'calendar_name' => 'MEWO', 'hourly_rate' => '55', 'active' => '1',
+            'lunch_break_start' => '12:30', 'lunch_break_end' => '14:00',
+        ])->assertSessionHasNoErrors()->assertSessionHas('success');
+
+        $this->assertSame('12:30', $client->fresh()->lunch_break_start);
+        $this->assertSame(390, $day->fresh()->duration_minutes);
+        $this->assertSame(480, $issuedDay->fresh()->duration_minutes);
+
+        $this->get(route('agenda.index', ['week' => '2026-12-09']))
+            ->assertSee('--pause-offset: 210; --pause-span: 90;', false)
+            ->assertSee('6,5 h');
+
+        $this->put(route('clients.update', $client), [
+            'name' => 'MEWO', 'hourly_rate' => '55', 'lunch_break_start' => '14:00', 'lunch_break_end' => '13:00',
+        ])->assertSessionHasErrors('lunch_break_end');
+    }
+
     private function client(): Client
     {
         return Client::forUser(auth()->id())->create([

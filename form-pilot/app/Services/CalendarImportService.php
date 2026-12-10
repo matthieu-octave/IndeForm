@@ -114,7 +114,7 @@ class CalendarImportService
             'scheduled_on' => $startsAt->toDateString(),
             'starts_at' => $startsAt->format('H:i'),
             'ends_at' => $endsAt->format('H:i'),
-            'duration_minutes' => $this->workDuration->minutes($userId, $startsAt->format('H:i'), $endsAt->format('H:i')),
+            'duration_minutes' => $this->workDuration->minutes($userId, $startsAt->format('H:i'), $endsAt->format('H:i'), $parsedTitle['client']->id),
             'location' => filled($event['location'] ?? null) ? Str::substr($event['location'], 0, 255) : null,
         ];
     }
