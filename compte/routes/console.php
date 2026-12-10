@@ -4,6 +4,7 @@ use App\Actions\CreateAccount;
 use App\Models\AuditLog;
 use App\Models\Module;
 use App\Models\OAuthClient;
+use App\Models\SyncEvent;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceModule;
@@ -49,6 +50,9 @@ Artisan::command('compte:create-user {email} {--name=} {--type=internal : custom
 
     return 0;
 })->purpose('Créer un compte Indé’Form (inscription publique fermée)');
+
+// Journal d'événements des modules conservé 30 jours (spec § 5.4).
+Schedule::call(fn () => SyncEvent::where('created_at', '<', now()->subDays(SyncEvent::RETENTION_DAYS))->delete())->daily()->name('purge-sync-events');
 
 // Journal d'audit conservé 1 an.
 Schedule::call(fn () => AuditLog::where('created_at', '<', now()->subYear())->delete())->daily()->name('purge-audit-logs');

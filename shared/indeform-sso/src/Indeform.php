@@ -5,6 +5,7 @@ namespace Mowd\IndeformSso;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
@@ -137,6 +138,46 @@ class Indeform
         }
 
         return 'none';
+    }
+
+    /**
+     * GET /api/v1/events?after= (spec § 5.4), avec le jeton machine du module (client credentials, portée events:read).
+     *
+     * @return array{events: array, next_cursor: int, has_more: bool}|null null = Compte injoignable ou accès refusé
+     */
+    public static function events(int $after): ?array
+    {
+        $token = self::machineToken();
+        if (! $token) {
+            return null;
+        }
+        try {
+            $response = self::http()->withToken($token)->get(config('indeform.url').'/api/v1/events', ['after' => $after]);
+        } catch (ConnectionException) {
+            return null;
+        }
+        if ($response->status() === 401) {
+            Cache::forget(self::MACHINE_TOKEN_KEY); // jeton expiré ou client remplacé : nouveau jeton au passage suivant
+        }
+
+        return $response->successful() && is_array($response->json('events')) ? $response->json() : null;
+    }
+
+    private const MACHINE_TOKEN_KEY = 'indeform.machine_token';
+
+    /** Jeton machine gardé en cache jusqu'à peu avant son expiration. */
+    private static function machineToken(): ?string
+    {
+        if ($token = Cache::get(self::MACHINE_TOKEN_KEY)) {
+            return $token;
+        }
+        $tokens = self::token(['grant_type' => 'client_credentials', 'scope' => 'events:read']);
+        if (! $tokens) {
+            return null;
+        }
+        Cache::put(self::MACHINE_TOKEN_KEY, $tokens['access_token'], max(60, (int) ($tokens['expires_in'] ?? 3600) - 120));
+
+        return $tokens['access_token'];
     }
 
     /** @return array|false|null false = refusé par le Compte, null = Compte injoignable */
