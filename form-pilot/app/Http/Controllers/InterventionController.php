@@ -88,7 +88,6 @@ class InterventionController extends Controller
     private function weekEventLayout($interventions, int $userId, int $lastHour): array
     {
         $durations = app(WorkDuration::class);
-        [$breakStart, $breakEnd] = $durations->breakFor($userId);
         $layout = [];
 
         foreach ($interventions->groupBy(fn (Intervention $intervention) => $intervention->scheduled_on->toDateString()) as $dayItems) {
@@ -128,7 +127,8 @@ class InterventionController extends Controller
                 $clusterEnd = max($clusterEnd, $item['end']);
 
                 $pauseOffset = $pauseSpan = null;
-                if ($durations->deducted($userId, $item['model']->starts_at, $item['model']->ends_at) > 0) {
+                if ($durations->deducted($userId, $item['model']->starts_at, $item['model']->ends_at, $item['model']->client_id) > 0) {
+                    [$breakStart, $breakEnd] = $durations->breakFor($userId, $item['model']->client_id);
                     $pauseOffset = self::minutesOf($breakStart) - $item['start'];
                     $pauseSpan = self::minutesOf($breakEnd) - self::minutesOf($breakStart);
                 }
@@ -305,7 +305,7 @@ class InterventionController extends Controller
 
         return [
             ...$attributes,
-            'duration_minutes' => app(WorkDuration::class)->minutes($request->user()->id, $attributes['starts_at'], $attributes['ends_at']),
+            'duration_minutes' => app(WorkDuration::class)->minutes($request->user()->id, $attributes['starts_at'], $attributes['ends_at'], (int) $attributes['client_id']),
             'is_billable' => $request->boolean('is_billable'),
         ];
     }

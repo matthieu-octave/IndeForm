@@ -22,6 +22,12 @@
                 <label>E-mail de facturation<input type="email" name="billing_email" value="{{ old('billing_email') }}"></label>
                 <label>Adresse de facturation<textarea name="billing_address" rows="3">{{ old('billing_address') }}</textarea></label>
                 <label>Tarif horaire HT (€)<input type="number" name="hourly_rate" value="{{ old('hourly_rate') }}" min="0" step="0.01" required></label>
+                <fieldset class="lunch-break">
+                    <legend>Pause méridienne chez ce client</legend>
+                    <p class="muted">Laissez vide pour utiliser celle du <a href="{{ route('business.edit') }}">Profil de l’entreprise</a>. Elle est déduite des créneaux qui l’englobent.</p>
+                    <label>Début<input type="time" name="lunch_break_start" value="{{ old('lunch_break_start', null) }}"></label>
+                    <label>Fin<input type="time" name="lunch_break_end" value="{{ old('lunch_break_end', null) }}"></label>
+                </fieldset>
                 <label class="checkbox-line"><input type="checkbox" name="active" value="1" @checked(old('active', true))> Client actif</label>
                 @if ($errors->any())<div class="form-errors">{{ $errors->first() }}</div>@endif
                 <button class="button button-primary" type="submit">Ajouter le client</button>

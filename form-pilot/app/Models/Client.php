@@ -19,6 +19,8 @@ class Client extends Model
         'billing_address',
         'hourly_rate_cents',
         'active',
+        'lunch_break_start',
+        'lunch_break_end',
     ];
 
     protected function casts(): array
@@ -43,6 +45,11 @@ class Client extends Model
     public function getHourlyRateEurosAttribute(): float
     {
         return $this->hourly_rate_cents / 100;
+    }
+
+    public function hasOwnLunchBreak(): bool
+    {
+        return filled($this->lunch_break_start) && filled($this->lunch_break_end);
     }
 
     public function getCalendarDisplayNameAttribute(): string
