@@ -234,7 +234,7 @@ class IndeformLoginTest extends TestCase
         $this->fakeCompte($this->me());
         $this->login();
 
-        $this->post('/deconnexion')->assertRedirect(self::URL.'/deconnexion?retour='.urlencode(url('/')));
+        $this->post('/deconnexion')->assertRedirect(self::URL.'/deconnexion?retour='.urlencode(preg_replace('#^https?://#', '', url('/'))));
         $this->assertGuest();
         $this->assertNull(User::first()->indeform_access_token);
     }

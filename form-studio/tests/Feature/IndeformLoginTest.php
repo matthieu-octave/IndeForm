@@ -205,7 +205,7 @@ class IndeformLoginTest extends TestCase
         $this->fakeCompte($this->me());
         $this->get('/auth/indeform/callback?code=abc&state='.$this->startLogin());
 
-        $this->post('/deconnexion')->assertRedirect(self::URL.'/deconnexion?retour='.urlencode('http://localhost'));
+        $this->post('/deconnexion')->assertRedirect(self::URL.'/deconnexion?retour='.urlencode('localhost'));
         $this->assertGuest();
         $this->assertNull(User::first()->indeform_access_token);
     }
