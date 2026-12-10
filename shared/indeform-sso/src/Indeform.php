@@ -28,10 +28,14 @@ class Indeform
         return config('indeform.url').'/'.ltrim($path, '/');
     }
 
-    /** Adresse de déconnexion globale : le Compte ferme sa session, révoque les jetons et revient ici. */
+    /**
+     * Adresse de déconnexion globale : le Compte ferme sa session, révoque les jetons et revient ici.
+     * L'adresse de retour part sans « https:// » : le pare-feu de l'hébergeur (N0C) renvoie un 403
+     * avant Laravel quand un paramètre contient une URL complète, et la session du Compte restait ouverte.
+     */
     public static function logoutUrl(): string
     {
-        return config('indeform.url').'/deconnexion?'.http_build_query(['retour' => url('/')]);
+        return config('indeform.url').'/deconnexion?'.http_build_query(['retour' => preg_replace('#^https?://#i', '', url('/'))]);
     }
 
     /**

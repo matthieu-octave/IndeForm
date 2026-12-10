@@ -115,7 +115,14 @@ class AuthController extends Controller
 
     public static function safeModuleUrl(mixed $url): ?string
     {
-        if (! is_string($url) || ! preg_match('#^https?://#i', $url)) {
+        if (! is_string($url)) {
+            return null;
+        }
+        // Les modules envoient l'adresse sans « https:// » (pare-feu de l'hébergeur, voir Indeform::logoutUrl).
+        if (preg_match('#^[a-z0-9.-]+(?::\d+)?(?:/|$)#i', $url)) {
+            $url = 'https://'.$url;
+        }
+        if (! preg_match('#^https?://#i', $url)) {
             return null;
         }
         $host = strtolower((string) parse_url($url, PHP_URL_HOST));

@@ -206,6 +206,15 @@ class OAuthTest extends TestCase
         $this->get('/deconnexion?retour='.urlencode('https://pilot-indeform.mowd.fr/tableau'))->assertRedirect('https://pilot-indeform.mowd.fr/tableau');
     }
 
+    public function test_logout_return_url_without_scheme_comes_back_in_https(): void
+    {
+        $this->get('/deconnexion?retour='.urlencode('pilot-indeform.mowd.fr'))->assertRedirect('https://pilot-indeform.mowd.fr');
+        $this->get('/deconnexion?retour='.urlencode('pilot-indeform.mowd.fr/tableau'))->assertRedirect('https://pilot-indeform.mowd.fr/tableau');
+        $this->get('/deconnexion?retour='.urlencode('pirate.example/pilot-indeform.mowd.fr'))->assertRedirect(route('login'));
+        $this->get('/deconnexion?retour='.urlencode('//pilot-indeform.mowd.fr'))->assertRedirect(route('login'));
+        $this->get('/deconnexion?retour='.urlencode('pilot-indeform.mowd.fr@pirate.example'))->assertRedirect(route('login'));
+    }
+
     public function test_suspended_account_loses_api_access(): void
     {
         [$id, $secret] = $this->studioClient();
