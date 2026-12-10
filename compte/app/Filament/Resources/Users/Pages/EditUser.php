@@ -14,6 +14,11 @@ class EditUser extends EditRecord
 {
     protected static string $resource = UserResource::class;
 
+    protected function getHeaderActions(): array
+    {
+        return [UserResource::deleteAction()->after(fn () => $this->redirect(UserResource::getUrl('index')))];
+    }
+
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
         $before = $record->only(['email', 'is_admin', 'account_type']);

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users;
 
+use App\Actions\DeleteAccount;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
@@ -132,7 +133,38 @@ class UserResource extends Resource
                         $r->forceFill(['suspended_at' => null])->save();
                         AuditLog::record('user.reactivated', auth()->user(), $r);
                     }),
+                self::deleteAction(),
             ]);
+    }
+
+    /**
+     * Suppression définitive (vue de la console) : confirmation en recopiant l'adresse.
+     * Le travail est fait par App\Actions\DeleteAccount.
+     */
+    public static function deleteAction(): Action
+    {
+        return Action::make('deleteAccount')->label('Supprimer')->icon(Heroicon::OutlinedTrash)->color('danger')
+            ->visible(fn (User $r) => DeleteAccount::refusal($r, auth()->user()) === null)
+            ->modalHeading(fn (User $r) => 'Supprimer le compte de '.$r->name)
+            ->modalDescription('La personne est déconnectée de partout (des modules aussi, en 15 minutes au plus) et ne pourra plus se connecter. '
+                .'Ses accès aux modules sont résiliés et ses données Form’Pilot (clients, interventions) sont effacées dans l’heure, '
+                .'sauf si elle a des factures émises. Ses retours bêta restent dans la console. L’adresse e-mail pourra être réinvitée.')
+            ->modalIcon(Heroicon::OutlinedTrash)
+            ->modalSubmitActionLabel('Supprimer définitivement')
+            ->schema(fn (User $r) => [
+                TextInput::make('confirmation')->label('Pour confirmer, recopiez l’adresse : '.$r->email)
+                    ->required()->autocomplete(false)
+                    ->rule(fn () => function (string $attribute, $value, $fail) use ($r) {
+                        if (mb_strtolower(trim((string) $value)) !== mb_strtolower($r->email)) {
+                            $fail('L’adresse ne correspond pas.');
+                        }
+                    }),
+            ])
+            ->action(function (User $r) {
+                $email = $r->email;
+                app(DeleteAccount::class)($r, auth()->user());
+                Notification::make()->title('Compte '.$email.' supprimé')->success()->send();
+            });
     }
 
     public static function getPages(): array
