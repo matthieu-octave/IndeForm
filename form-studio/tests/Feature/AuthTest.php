@@ -51,7 +51,7 @@ class AuthTest extends TestCase
     public function test_accounts_can_be_created_from_the_command_line(): void
     {
         $this->artisan('studio:create-user', ['email' => 'cli@example.test', '--name' => 'Formateur'])
-            ->expectsQuestion('Mot de passe (10 caractères minimum)', 'un-mot-de-passe-long')
+            ->expectsQuestion('Mot de passe (12 caractères minimum)', 'un-mot-de-passe-long')
             ->assertSuccessful();
 
         $user = User::firstWhere('email', 'cli@example.test');
@@ -84,6 +84,16 @@ class AuthTest extends TestCase
             'name' => 'A', 'email' => 'a@example.test',
             'password' => 'court', 'password_confirmation' => 'court',
         ])->assertSessionHasErrors(['email', 'password']);
+    }
+
+    public function test_registration_requires_twelve_characters(): void
+    {
+        config(['studio.registration_open' => true]);
+
+        $this->post('/inscription', [
+            'name' => 'B', 'email' => 'b@example.test',
+            'password' => 'onzecaracte', 'password_confirmation' => 'onzecaracte',
+        ])->assertSessionHasErrors('password');
     }
 
     public function test_login_and_logout(): void

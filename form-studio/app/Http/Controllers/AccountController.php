@@ -38,7 +38,7 @@ class AccountController extends Controller
     {
         $data = $request->validate([
             'current_password' => ['required', 'current_password'],
-            'password' => ['required', 'confirmed', Password::min(10)],
+            'password' => ['required', 'confirmed', Password::defaults()],
         ], ['current_password.current_password' => 'Le mot de passe actuel est incorrect.']);
 
         $request->user()->update(['password' => $data['password']]);

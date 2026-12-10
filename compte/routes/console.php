@@ -20,7 +20,7 @@ use Laravel\Passport\ClientRepository;
 
 Artisan::command('compte:create-user {email} {--name=} {--type=internal : customer, beta, trial ou internal} {--admin : accès à la console d’administration}', function (CreateAccount $createAccount) {
     $name = $this->option('name') ?: $this->ask('Nom');
-    $password = $this->secret('Mot de passe (10 caractères minimum)');
+    $password = $this->secret('Mot de passe (12 caractères minimum)');
 
     $validator = Validator::make(
         ['name' => $name, 'email' => $this->argument('email'), 'password' => $password, 'type' => $this->option('type')],

@@ -34,9 +34,10 @@ class AppServiceProvider extends ServiceProvider
         Passport::refreshTokensExpireIn(CarbonInterval::days(30));
         Passport::authorizationView('oauth.authorize');
 
-        // Mots de passe : 10 caractères minimum ; en production, refus des mots de passe connus dans des fuites.
+        // Mots de passe : 12 caractères minimum, sans règle de composition (recommandations NIST / ANSSI) ;
+        // en production, refus des mots de passe connus dans des fuites. Jauge de robustesse côté navigateur : public/js/password-strength.js.
         Password::defaults(function () {
-            $rule = Password::min(10);
+            $rule = Password::min(12);
 
             return $this->app->isProduction() ? $rule->uncompromised() : $rule;
         });

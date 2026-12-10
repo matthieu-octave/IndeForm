@@ -32,7 +32,7 @@ class AuthController extends Controller
         $rules = [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'confirmed', Password::min(10)],
+            'password' => ['required', 'confirmed', Password::defaults()],
         ];
         if (! config('studio.registration_open')) {
             $rules['invite_code'] = ['required', 'string', function ($attribute, $value, $fail) {

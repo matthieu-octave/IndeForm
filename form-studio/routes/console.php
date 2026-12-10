@@ -15,14 +15,14 @@ Artisan::command('studio:create-user {email} {--name=}', function (CreateAccount
         return 1;
     }
     $name = $this->option('name') ?: $this->ask('Nom');
-    $password = $this->secret('Mot de passe (10 caractères minimum)');
+    $password = $this->secret('Mot de passe (12 caractères minimum)');
 
     $validator = Validator::make(
         ['name' => $name, 'email' => $this->argument('email'), 'password' => $password],
         [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', Password::min(10)],
+            'password' => ['required', Password::defaults()],
         ],
     );
     if ($validator->fails()) {

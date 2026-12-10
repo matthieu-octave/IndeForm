@@ -32,7 +32,7 @@ _À valider sur ton offre précise avant la première mise en ligne : version de
 
 ## Inscription et comptes
 - L'inscription publique est **fermée par défaut** : `/inscription` répond 404 et le lien disparaît de la page de connexion. Les comptes existants se connectent normalement.
-- Créer un compte en SSH : `php artisan studio:create-user adresse@exemple.fr --name="Prénom Nom"` (le mot de passe est demandé, 10 caractères minimum).
+- Créer un compte en SSH : `php artisan studio:create-user adresse@exemple.fr --name="Prénom Nom"` (le mot de passe est demandé, 12 caractères minimum).
 - Inviter des testeurs : `REGISTRATION_INVITE_CODE=un-code-secret` dans `.env` puis `php artisan config:cache` ; l'inscription demande alors ce code.
 - Ouvrir à tous (plus tard) : `REGISTRATION_OPEN=true`.
 

@@ -238,7 +238,7 @@ Rien n'est branché pendant la bêta. Le modèle (§ 3.3) reste neutre. Choix fa
 - OAuth : PKCE obligatoire, `state` vérifié, `redirect_uri` exactes, secrets clients uniquement dans les `.env` des modules, jetons d'accès 1 h, jetons de rafraîchissement 30 jours avec rotation, purge quotidienne (`passport:purge`).
 - Clés Passport hors dépôt (`storage/oauth-*.key`, droits 600, ou variables `PASSPORT_PRIVATE_KEY` / `PASSPORT_PUBLIC_KEY`).
 - *Client credentials* limité aux espaces où le module est actif, et au journal d'événements + lecture du référentiel.
-- Mots de passe : 10 caractères minimum, vérification contre les fuites connues (`Password::uncompromised()`), limitation des tentatives, e-mail de vérification, avertissement par e-mail lors d'un changement de mot de passe ou d'e-mail.
+- Mots de passe : 12 caractères minimum, vérification contre les fuites connues (`Password::uncompromised()`), limitation des tentatives, e-mail de vérification, avertissement par e-mail lors d'un changement de mot de passe ou d'e-mail.
 - Double authentification (TOTP) : plus tard, facultative (décidé).
 - **Tests d'isolation systématiques** sur chaque route API : un jeton de l'espace A ne lit, ne modifie ni ne liste rien de l'espace B ; un module inactif est refusé.
 - Journal d'audit (§ 3.5) ; console Filament (`/admin`) réservée à `is_admin`, avec audit de chaque action. Filament tourne sur N0C (PHP 8.3, sans worker ; ses fichiers statiques sont publiés au déploiement par `php artisan filament:assets`).
