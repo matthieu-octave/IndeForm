@@ -58,14 +58,16 @@ class InterventionController extends Controller
             ->get();
 
         $days = collect(range(0, 6))->map(fn (int $offset) => $weekStart->copy()->addDays($offset));
+        $firstHour = min(8, (int) ($interventions->min('starts_at') ?? '08:00'));
+        $lastHour = max(18, ...$interventions->map(
+            fn (Intervention $intervention) => intdiv(max(0, self::minutesOf($intervention->ends_at) - 1), 60)
+        )->all() ?: [18]);
 
         return view('agenda.index', [
             'clients' => Client::forUser(auth()->id())->where('active', true)->orderBy('name')->get(),
             'days' => $days,
-            'hours' => range(
-                min(8, (int) ($interventions->min('starts_at') ?? '08:00')),
-                max(18, (int) ($interventions->max('starts_at') ?? '18:00')),
-            ),
+            'hours' => range($firstHour, min(23, $lastHour)),
+            'eventLayout' => $this->weekEventLayout($interventions, $request->user()->id, min(23, $lastHour)),
             'interventionsByDayAndHour' => $interventions->groupBy(fn (Intervention $intervention) => sprintf(
                 '%s-%s',
                 $intervention->scheduled_on->toDateString(),
@@ -74,6 +76,89 @@ class InterventionController extends Controller
             'weekStart' => $weekStart,
             'weekEnd' => $weekEnd,
         ]);
+    }
+
+    /**
+     * Position de chaque intervention dans la grille semaine : décalage dans sa case de départ,
+     * durée réelle (hauteur du bloc), colonne quand plusieurs créneaux se chevauchent le même jour,
+     * et bande de pause méridienne quand elle est déduite du créneau.
+     *
+     * @return array<int, array{offset: int, span: int, lane: int, lanes: int, pause_offset: ?int, pause_span: ?int}>
+     */
+    private function weekEventLayout($interventions, int $userId, int $lastHour): array
+    {
+        $durations = app(WorkDuration::class);
+        [$breakStart, $breakEnd] = $durations->breakFor($userId);
+        $layout = [];
+
+        foreach ($interventions->groupBy(fn (Intervention $intervention) => $intervention->scheduled_on->toDateString()) as $dayItems) {
+            $items = $dayItems->map(function (Intervention $intervention) use ($lastHour) {
+                $start = self::minutesOf($intervention->starts_at);
+                $end = min(max(self::minutesOf($intervention->ends_at), $start + 15), ($lastHour + 1) * 60);
+
+                return ['model' => $intervention, 'start' => $start, 'end' => max($end, $start + 15)];
+            })->sortBy([['start', 'asc'], ['end', 'desc']])->values();
+
+            // Regroupe les créneaux qui se chevauchent, puis attribue une colonne à chacun.
+            $cluster = [];
+            $clusterEnd = -1;
+            $flush = function () use (&$cluster, &$layout) {
+                $laneEnds = [];
+                $lanes = [];
+                foreach ($cluster as $item) {
+                    $lane = 0;
+                    while (isset($laneEnds[$lane]) && $laneEnds[$lane] > $item['start']) {
+                        $lane++;
+                    }
+                    $laneEnds[$lane] = $item['end'];
+                    $lanes[$item['model']->id] = $lane;
+                }
+                foreach ($cluster as $item) {
+                    $layout[$item['model']->id] = [...$layout[$item['model']->id], 'lane' => $lanes[$item['model']->id], 'lanes' => count($laneEnds)];
+                }
+                $cluster = [];
+            };
+
+            foreach ($items as $item) {
+                if ($cluster !== [] && $item['start'] >= $clusterEnd) {
+                    $flush();
+                    $clusterEnd = -1;
+                }
+                $cluster[] = $item;
+                $clusterEnd = max($clusterEnd, $item['end']);
+
+                $pauseOffset = $pauseSpan = null;
+                if ($durations->deducted($userId, $item['model']->starts_at, $item['model']->ends_at) > 0) {
+                    $pauseOffset = self::minutesOf($breakStart) - $item['start'];
+                    $pauseSpan = self::minutesOf($breakEnd) - self::minutesOf($breakStart);
+                }
+
+                $layout[$item['model']->id] = [
+                    'offset' => $item['start'] % 60,
+                    'span' => $item['end'] - $item['start'],
+                    'lane' => 0,
+                    'lanes' => 1,
+                    'pause_offset' => $pauseOffset,
+                    'pause_span' => $pauseSpan,
+                ];
+            }
+            if ($cluster !== []) {
+                $flush();
+            }
+        }
+
+        return $layout;
+    }
+
+    private static function minutesOf(?string $time): int
+    {
+        if (blank($time)) {
+            return 0;
+        }
+
+        [$hours, $minutes] = array_map('intval', explode(':', substr($time, 0, 5)));
+
+        return $hours * 60 + $minutes;
     }
 
     public function store(Request $request)

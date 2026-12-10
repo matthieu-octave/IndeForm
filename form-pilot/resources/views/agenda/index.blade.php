@@ -45,8 +45,12 @@
                                     <button class="week-slot-trigger" type="button" data-date="{{ $day->toDateString() }}" data-start="{{ str_pad((string) $hour, 2, '0', STR_PAD_LEFT) }}:00" data-end="{{ $hour === 23 ? '23:59' : str_pad((string) ($hour + 1), 2, '0', STR_PAD_LEFT).':00' }}" aria-label="Ajouter une intervention le {{ $day->locale('fr')->translatedFormat('l d F') }} à {{ str_pad((string) $hour, 2, '0', STR_PAD_LEFT) }} heures"></button>
                                 @endif
                                 @foreach ($interventionsByDayAndHour->get($slotKey, collect()) as $intervention)
-                                    <a class="agenda-event agenda-event-{{ $intervention->status }}" href="{{ $intervention->invoiceLine ? route('interventions.index', ['month' => $intervention->scheduled_on->format('Y-m')]) : route('interventions.edit', $intervention) }}" title="{{ $intervention->calendar_label }}">
-                                        <strong>{{ substr($intervention->starts_at, 0, 5) }}–{{ substr($intervention->ends_at, 0, 5) }}</strong>
+                                    @php($place = $eventLayout[$intervention->id])
+                                    <a class="agenda-event agenda-event-{{ $intervention->status }} week-event @if ($place['span'] < 50) is-short @endif" style="--offset: {{ $place['offset'] }}; --span: {{ $place['span'] }}; --lane: {{ $place['lane'] }}; --lanes: {{ $place['lanes'] }};" href="{{ $intervention->invoiceLine ? route('interventions.index', ['month' => $intervention->scheduled_on->format('Y-m')]) : route('interventions.edit', $intervention) }}" title="{{ substr($intervention->starts_at, 0, 5) }}–{{ substr($intervention->ends_at, 0, 5) }} · {{ $intervention->calendar_label }}">
+                                        @if ($place['pause_offset'] !== null)
+                                            <i class="week-event-pause" style="--pause-offset: {{ $place['pause_offset'] }}; --pause-span: {{ $place['pause_span'] }};" aria-hidden="true"><b>Pause</b></i>
+                                        @endif
+                                        <strong>{{ substr($intervention->starts_at, 0, 5) }}–{{ substr($intervention->ends_at, 0, 5) }} <em>· {{ str_replace('.', ',', (string) round($intervention->duration_minutes / 60, 2)) }} h</em></strong>
                                         <span>{{ $intervention->calendar_label }}</span>
                                         @if ($intervention->publication_state === 'imported')
                                             <small>{{ $intervention->source === 'google_calendar' ? 'Google Agenda' : 'Outlook' }}</small>
