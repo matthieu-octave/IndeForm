@@ -53,3 +53,31 @@
 .tag.sev-major{background:#fff1e0;color:var(--amber)}
 @media (max-width:640px){.facts{grid-template-columns:1fr}.facts dd{margin-bottom:6px}.thread .msg{max-width:100%}}
 .meta-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 0}
+
+/* Jauge de robustesse des mots de passe (public/js/password-strength.js) */
+.pw-strength{--pw-color:var(--muted);display:flex;flex-direction:column;gap:4px;margin-top:6px;font-weight:400}
+.pw-strength[hidden],.pw-match[hidden]{display:none}
+.pw-meter{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.pw-meter span{height:6px;border-radius:999px;background:var(--line);transition:background-color .15s}
+.pw-text{margin:0;font-size:12px;color:var(--muted)}
+.pw-text strong{color:var(--pw-color)}
+.pw-tip{margin-top:4px;font-weight:400}
+.pw-match{margin:6px 0 0;font-size:12px;font-weight:400}
+.pw-match.is-ok{color:var(--green-dark)}.pw-match.is-ko{color:var(--muted)}
+.pw-strength.is-short{--pw-color:#b4374a}
+.pw-strength.is-weak{--pw-color:#b4374a}
+.pw-strength.is-fair{--pw-color:var(--amber)}
+.pw-strength.is-good{--pw-color:#3f9a5c}
+.pw-strength.is-strong{--pw-color:var(--green-dark)}
+.pw-strength.is-short .pw-meter span:nth-child(-n+1),
+.pw-strength.is-weak .pw-meter span:nth-child(-n+1),
+.pw-strength.is-fair .pw-meter span:nth-child(-n+2),
+.pw-strength.is-good .pw-meter span:nth-child(-n+3),
+.pw-strength.is-strong .pw-meter span{background:var(--pw-color)}
+.pw-strength.is-short .pw-meter span:first-child{opacity:.45}
+/* Mode sombre : couleurs plus claires pour garder le contraste sur fond foncé. */
+html.dark .pw-strength.is-short,html.dark .pw-strength.is-weak{--pw-color:#ef7f8f}
+html.dark .pw-strength.is-fair{--pw-color:#f5a94e}
+html.dark .pw-strength.is-good{--pw-color:#6fcf8a}
+html.dark .pw-strength.is-strong{--pw-color:#3fd68a}
+html.dark .pw-match.is-ok{color:#3fd68a}

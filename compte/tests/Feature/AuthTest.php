@@ -123,7 +123,7 @@ class AuthTest extends TestCase
     public function test_accounts_can_be_created_from_the_command_line(): void
     {
         $this->artisan('compte:create-user', ['email' => 'cli@example.test', '--name' => 'Formateur', '--type' => 'beta'])
-            ->expectsQuestion('Mot de passe (10 caractères minimum)', 'un-mot-de-passe-long')
+            ->expectsQuestion('Mot de passe (12 caractères minimum)', 'un-mot-de-passe-long')
             ->assertSuccessful();
 
         $user = User::firstWhere('email', 'cli@example.test');
@@ -137,14 +137,14 @@ class AuthTest extends TestCase
     public function test_command_can_create_an_admin_and_rejects_bad_type(): void
     {
         $this->artisan('compte:create-user', ['email' => 'admin@example.test', '--name' => 'Matthieu', '--admin' => true])
-            ->expectsQuestion('Mot de passe (10 caractères minimum)', 'un-mot-de-passe-long')
+            ->expectsQuestion('Mot de passe (12 caractères minimum)', 'un-mot-de-passe-long')
             ->assertSuccessful();
         $admin = User::firstWhere('email', 'admin@example.test');
         $this->assertTrue($admin->is_admin);
         $this->assertSame('internal', $admin->account_type);
 
         $this->artisan('compte:create-user', ['email' => 'x@example.test', '--name' => 'X', '--type' => 'vip'])
-            ->expectsQuestion('Mot de passe (10 caractères minimum)', 'un-mot-de-passe-long')
+            ->expectsQuestion('Mot de passe (12 caractères minimum)', 'un-mot-de-passe-long')
             ->assertFailed();
         $this->assertNull(User::firstWhere('email', 'x@example.test'));
     }

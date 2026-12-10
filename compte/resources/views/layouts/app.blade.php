@@ -7,6 +7,8 @@
     <link rel="icon" href="{{ asset('favicon.svg') }}?v={{ @filemtime(public_path('favicon.svg')) }}" type="image/svg+xml">
     <x-indeform::styles />
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ @filemtime(public_path('css/app.css')) }}">
+    {{-- Jauge de robustesse : s’accroche seule aux champs « nouveau mot de passe », sans effet ailleurs. --}}
+    <script src="{{ asset('js/password-strength.js') }}?v={{ @filemtime(public_path('js/password-strength.js')) }}" defer></script>
 </head>
 <body>
 <x-indeform::header

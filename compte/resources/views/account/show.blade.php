@@ -34,7 +34,7 @@
     <form class="form" method="post" action="{{ route('account.password') }}">
         @csrf @method('put')
         <label>Mot de passe actuel<input type="password" name="current_password" required autocomplete="current-password"></label>
-        <label>Nouveau mot de passe (10 caractères minimum)<input type="password" name="password" required autocomplete="new-password"></label>
+        <label>Nouveau mot de passe (12 caractères minimum)<input type="password" name="password" required autocomplete="new-password"></label>
         <label>Confirmer le nouveau mot de passe<input type="password" name="password_confirmation" required autocomplete="new-password"></label>
         <button class="btn">Changer le mot de passe</button>
     </form>

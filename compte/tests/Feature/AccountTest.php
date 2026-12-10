@@ -82,6 +82,25 @@ class AccountTest extends TestCase
         $this->assertTrue(AuditLog::where('action', 'password.changed')->exists());
     }
 
+    public function test_new_password_needs_twelve_characters_without_composition_rules(): void
+    {
+        $this->actingAs($this->user);
+        $this->put('/compte/mot-de-passe', ['current_password' => 'ancien-mot-de-passe', 'password' => 'onzecaracte', 'password_confirmation' => 'onzecaracte'])
+            ->assertSessionHasErrors('password');
+        // 12 caractères en minuscules seulement : accepté (pas de majuscule, chiffre ou symbole imposés).
+        $this->put('/compte/mot-de-passe', ['current_password' => 'ancien-mot-de-passe', 'password' => 'douzecaracte', 'password_confirmation' => 'douzecaracte'])
+            ->assertSessionHasNoErrors();
+        $this->assertTrue(Hash::check('douzecaracte', $this->user->fresh()->password));
+    }
+
+    public function test_password_forms_load_the_strength_gauge(): void
+    {
+        $this->actingAs($this->user)->get('/compte')
+            ->assertOk()
+            ->assertSee('js/password-strength.js', false)
+            ->assertSee('12 caractères minimum');
+    }
+
     public function test_forgotten_password_flow(): void
     {
         Notification::fake();

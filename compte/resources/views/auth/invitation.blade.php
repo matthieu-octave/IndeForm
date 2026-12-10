@@ -11,7 +11,7 @@
         <input type="email" name="email" value="{{ old('email', $email) }}" required autocomplete="username">
         @error('email')<span class="error">{{ $message }}</span>@enderror
     </label>
-    <label>Mot de passe (10 caractères minimum)
+    <label>Mot de passe (12 caractères minimum)
         <input type="password" name="password" required autofocus autocomplete="new-password">
         @error('password')<span class="error">{{ $message }}</span>@enderror
     </label>
