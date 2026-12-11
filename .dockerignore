@@ -1,0 +1,21 @@
+# Images Vercel (Dockerfile de chaque application) : le contexte est la racine du dépôt.
+.git
+.github
+.claude
+journal
+_sauvegardes
+docs
+sites
+**/node_modules
+**/vendor
+**/.env
+**/.env.*
+**/public/build
+**/public/hot
+**/public/storage
+**/storage/logs/*
+**/storage/framework/cache/data/*
+**/storage/framework/sessions/*
+**/storage/framework/views/*
+**/database/*.sqlite*
+**/bootstrap/cache/*.php
