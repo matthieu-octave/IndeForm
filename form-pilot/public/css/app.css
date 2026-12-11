@@ -130,7 +130,7 @@ h1 { font-weight:850; }
 .eyebrow { color:var(--orange-dark); }
 .button { border-radius:10px; transition:background-color .16s ease, border-color .16s ease, box-shadow .16s ease, transform .16s ease; }
 .button-primary { background:var(--orange); color:#1d211d; box-shadow:0 7px 16px rgb(241 146 36 / 22%); }
-.button-primary:hover { background:var(--orange-dark); color:#fff; transform:translateY(-1px); }
+.button-primary:hover { background:var(--orange-dark); color:#1d211d; transform:translateY(-1px); }
 .button-secondary { border-color:#d4d8cf; background:#fff; }
 .button-secondary:hover { border-color:var(--green); background:#f5faf6; }
 .text-link,.link-button { color:var(--green-dark); }
