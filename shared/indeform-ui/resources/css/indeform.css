@@ -55,10 +55,12 @@ code { border-radius: 5px; background: #f5f0e9; color: #59472e; padding: 2px 5px
 /* ---------- Boutons ---------- */
 .btn, .button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 16px; border: 1px solid var(--field); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; line-height: 1.2; text-decoration: none; cursor: pointer; white-space: nowrap; }
 .btn:hover, .button:hover { background: #f9faf7; color: var(--ink); }
-.btn.primary, .button-primary { background: var(--orange); border-color: var(--orange); color: #fff; box-shadow: 0 2px 3px rgb(0 0 0 / 8%); }
-.btn.primary:hover, .button-primary:hover { background: var(--orange-dark); border-color: var(--orange-dark); color: #fff; }
-.btn.success { background: var(--green); border-color: var(--green); color: #fff; }
-.btn.success:hover { background: var(--green-dark); color: #fff; }
+/* Texte ink sur orange (6,9:1 ; 4,7:1 au survol) : le blanc n’atteignait que 2,4:1. */
+.btn.primary, .button-primary { background: var(--orange); border-color: var(--orange); color: var(--ink); box-shadow: 0 2px 3px rgb(0 0 0 / 8%); }
+.btn.primary:hover, .button-primary:hover { background: var(--orange-dark); border-color: var(--orange-dark); color: var(--ink); }
+/* Fond vert foncé (texte blanc 6,1:1 ; 8:1 au survol) : le vert vif n’atteignait que 3,8:1. */
+.btn.success { background: var(--green-dark); border-color: var(--green-dark); color: #fff; }
+.btn.success:hover { background: #065c33; border-color: #065c33; color: #fff; }
 .btn.danger { color: var(--rose); }
 .btn.danger:hover { background: #fbeded; }
 .btn.small { min-height: 30px; padding: 0 10px; font-size: 13px; }
