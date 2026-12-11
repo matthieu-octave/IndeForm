@@ -1,0 +1,39 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "compte": {
+      "root": ".",
+      "runtime": "container",
+      "entrypoint": "compte/Dockerfile"
+    },
+    "form-pilot": {
+      "root": ".",
+      "runtime": "container",
+      "entrypoint": "form-pilot/Dockerfile",
+      "bindings": [
+        { "type": "service", "service": "compte", "format": "url", "env": "INDEFORM_INTERNAL_URL" }
+      ]
+    },
+    "form-studio": {
+      "root": ".",
+      "runtime": "container",
+      "entrypoint": "form-studio/Dockerfile",
+      "bindings": [
+        { "type": "service", "service": "compte", "format": "url", "env": "INDEFORM_INTERNAL_URL" }
+      ]
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "pilot-vercel.mowd.fr" }],
+      "destination": { "service": "form-pilot" }
+    },
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "studio-vercel.mowd.fr" }],
+      "destination": { "service": "form-studio" }
+    },
+    { "source": "/(.*)", "destination": { "service": "compte" } }
+  ]
+}

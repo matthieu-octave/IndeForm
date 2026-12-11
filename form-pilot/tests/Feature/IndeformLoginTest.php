@@ -257,4 +257,20 @@ class IndeformLoginTest extends TestCase
         $this->get('/auth/indeform/callback?code=abc&state=x')->assertNotFound();
         $this->get('/connexion')->assertOk()->assertSee('Mot de passe');
     }
+
+    public function test_server_calls_use_the_internal_address_and_the_browser_the_public_one(): void
+    {
+        config(['indeform.internal_url' => 'http://compte.interne']);
+        Http::fake(fn ($request) => match ($request->url()) {
+            'http://compte.interne/oauth/token' => Http::response(['access_token' => 'acces-1', 'refresh_token' => 'r-1', 'expires_in' => 3600]),
+            'http://compte.interne/api/v1/me' => Http::response($this->me()),
+            default => Http::response('inconnu', 404),
+        });
+
+        $this->login(); // l'autorisation part bien vers l'adresse publique (vérifié dans startLogin)
+
+        $this->assertAuthenticated();
+        Http::assertSent(fn ($request) => $request->url() === 'http://compte.interne/oauth/token');
+        Http::assertNotSent(fn ($request) => str_starts_with($request->url(), self::URL));
+    }
 }

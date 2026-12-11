@@ -16,6 +16,10 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->web(prepend: [ServerTiming::class]);
+        // Derrière un proxy qui termine le HTTPS (Vercel) : TRUSTED_PROXIES=* dans l'image. Vide sur PlanetHoster.
+        if ($proxies = env('TRUSTED_PROXIES')) {
+            $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
     })
     ->withExceptions(function (Exceptions $exceptions) {
         // Jeton CSRF expiré (419) : page restée ouverte au-delà de la durée de session, ou page servie

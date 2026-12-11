@@ -120,7 +120,7 @@ class Indeform
     public static function me(string $accessToken): array
     {
         try {
-            $response = self::http()->withToken($accessToken)->get(config('indeform.url').'/api/v1/me');
+            $response = self::http()->withToken($accessToken)->get(self::apiUrl('api/v1/me'));
         } catch (ConnectionException) {
             return ['status' => 0, 'body' => null];
         }
@@ -152,7 +152,7 @@ class Indeform
             return null;
         }
         try {
-            $response = self::http()->withToken($token)->get(config('indeform.url').'/api/v1/events', ['after' => $after]);
+            $response = self::http()->withToken($token)->get(self::apiUrl('api/v1/events'), ['after' => $after]);
         } catch (ConnectionException) {
             return null;
         }
@@ -184,7 +184,7 @@ class Indeform
     private static function token(array $params): array|false|null
     {
         try {
-            $response = self::http()->asForm()->post(config('indeform.url').'/oauth/token', $params + [
+            $response = self::http()->asForm()->post(self::apiUrl('oauth/token'), $params + [
                 'client_id' => config('indeform.client_id'),
                 'client_secret' => config('indeform.client_secret'),
             ]);
@@ -197,6 +197,16 @@ class Indeform
         }
 
         return $response->successful() && $response->json('access_token') ? $response->json() : false;
+    }
+
+    /**
+     * Adresse d'un appel de serveur à serveur : l'adresse interne du Compte si elle est définie
+     * (liaison de service sur Vercel), sinon l'adresse publique. Les redirections du navigateur
+     * (autorisation, déconnexion, liens) gardent toujours l'adresse publique.
+     */
+    private static function apiUrl(string $path): string
+    {
+        return (config('indeform.internal_url') ?: config('indeform.url')).'/'.ltrim($path, '/');
     }
 
     private static function http(): PendingRequest

@@ -9,6 +9,11 @@ return [
     'auth_mode' => env('AUTH_MODE', 'local'),
 
     'url' => rtrim((string) env('INDEFORM_URL', 'https://compte-indeform.mowd.fr'), '/'),
+    /*
+    | Adresse du Compte pour les appels de serveur à serveur (jetons, /api/v1/me, /api/v1/events).
+    | Vide : on passe par l'adresse publique ci-dessus. Sur Vercel, la liaison de service la renseigne.
+    */
+    'internal_url' => rtrim((string) env('INDEFORM_INTERNAL_URL', ''), '/'),
     'client_id' => env('INDEFORM_CLIENT_ID'),
     'client_secret' => env('INDEFORM_CLIENT_SECRET'),
     'redirect_uri' => env('INDEFORM_REDIRECT_URI', 'https://pilot-indeform.mowd.fr/auth/indeform/callback'),
