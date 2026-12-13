@@ -1,0 +1,121 @@
+# Plan : copie d'Indé'Form sur Supabase (PostgreSQL) et Vercel
+
+Objectif : tester Supabase avec une **copie** de la suite (Compte, Form'Pilot, Form'Studio), sans toucher à la bêta en production sur PlanetHoster.
+
+## Principes
+
+- **La production ne bouge pas.** PlanetHoster reste déployé par `deploiement.yml` à chaque fusion dans `main`. La copie ne partage ni base, ni clés, ni fichiers avec la prod.
+- **Un seul code.** Les applis restent compatibles MySQL, SQLite et PostgreSQL. Les tests GitHub tournent aussi sur PostgreSQL pour le garantir.
+- **Données en France.** Projet Supabase en région `eu-west-3` (Paris), applis Vercel en région `cdg1` (Paris).
+- **Connexion unique inchangée.** On garde Laravel Passport. Supabase Auth n'est pas utilisé dans ce lot.
+
+## Architecture cible
+
+| Élément | Où | Remarque |
+|---|---|---|
+| Compte, Form'Pilot, Form'Studio | Vercel Services (`vercel.json`, conteneurs FrankenPHP) | Déjà prêt dans le dépôt |
+| Bases | Supabase `indeform-staging`, une base Postgres, **un schéma par appli** : `compte`, `pilot`, `studio` | Un utilisateur Postgres par appli, limité à son schéma |
+| Fichiers déposés | Supabase Storage (protocole S3), un bucket privé par appli | Remplace `storage/app`, effacé à chaque démarrage de conteneur |
+| Tâches planifiées | Vercel Schedules, qui appellent `schedule:run` à travers une route protégée | Voir étape 5 |
+| E-mails | Même SMTP que la prod, adresse d'expéditeur distincte si possible | Préfixer les sujets par « [Test] » |
+
+Adresses : `compte-vercel.mowd.fr` (à ajouter), `pilot-vercel.mowd.fr`, `studio-vercel.mowd.fr`. Ce sont des sous-domaines à un seul niveau, à cause du certificat Cloudflare.
+
+## Étape 0 : prérequis (Matthieu)
+
+1. **Libérer une place de projet gratuit** : mettre en pause ou supprimer un des 2 projets gratuits actifs (« Test » est vide). Une autre solution est de passer l'organisation sur l'offre Pro (25 $/mois) : pas de mise en pause après 7 jours d'inactivité, sauvegardes quotidiennes conservées 7 jours.
+2. Créer le projet `indeform-staging` en `eu-west-3`. Noter le mot de passe de la base dans le gestionnaire de mots de passe, jamais dans le dépôt.
+3. Créer le projet Vercel depuis le dépôt GitHub `IndeForm` (Vercel Services est en bêta). Régler la région des fonctions sur **Paris (`cdg1`)**.
+
+## Étape 1 : base de données
+
+1. Créer les schémas et les rôles (une migration SQL Supabase, appliquée par Claude) :
+   ```sql
+   create schema compte; create schema pilot; create schema studio;
+   create role app_compte login password '…'; grant usage, create on schema compte to app_compte;
+   alter role app_compte set search_path = compte;
+   -- idem pour app_pilot (schéma pilot) et app_studio (schéma studio)
+   ```
+   Les schémas `compte`, `pilot` et `studio` ne sont pas exposés par l'API REST de Supabase. Les tables ne sont joignables que par les applis.
+2. **Connexion depuis Vercel par le pooler Supavisor**, pas par l'adresse directe `db.<ref>.supabase.co`, qui n'est joignable qu'en IPv6 :
+   - hôte `aws-0-eu-west-3.pooler.supabase.com` (à recopier depuis Supabase > Connect) ;
+   - port **5432, mode session**. C'est le plus simple avec Laravel, qui utilise des requêtes préparées ;
+   - utilisateur `app_compte.<ref>`, au format `rôle.référence-du-projet` ;
+   - `DB_SSLMODE=require`.
+   Si le nombre de connexions devient un problème, passer au mode transaction (port 6543) avec `PDO::ATTR_EMULATE_PREPARES => true`.
+3. Dans `config/database.php` des trois applis : `'search_path' => env('DB_SCHEMA', 'public')`.
+
+## Étape 2 : compatibilité PostgreSQL du code
+
+| Fichier | Problème | Correction |
+|---|---|---|
+| `compte/app/Support/Usage.php` | Taille de la base lue dans `information_schema.tables` (`data_length`), propre à MySQL | Branche PostgreSQL : `select sum(pg_total_relation_size(quote_ident(schemaname)||'.'||quote_ident(tablename))) from pg_tables where schemaname = current_schema()` |
+| `form-pilot/app/Console/Commands/BackupDatabase.php` | `VACUUM INTO`, propre à SQLite | Sur PostgreSQL, ne rien faire et s'appuyer sur les sauvegardes Supabase, avec un message clair dans le journal |
+| Les trois applis | Migrations jamais testées sur PostgreSQL | Ajouter un service `postgres:17` dans les workflows `*-tests.yml` et faire tourner la suite avec `DB_CONNECTION=pgsql` |
+
+Points à surveiller pendant les tests : comparaisons de texte sensibles à la casse (PostgreSQL distingue `A` et `a`, contrairement à MySQL), `orderByRaw('workspace_id is not null')` (valide en PostgreSQL), colonnes booléennes et JSON.
+
+## Étape 3 : hébergement des applis sur Vercel
+
+Déjà décrit dans `docs/deploiement-vercel.md`. Variables par service :
+
+```
+APP_ENV=staging
+APP_DEBUG=false
+APP_KEY=<nouvelle clé, différente de la prod>
+APP_URL=https://<adresse Vercel de l'appli>
+DB_CONNECTION=pgsql
+DB_HOST=aws-0-eu-west-3.pooler.supabase.com
+DB_PORT=5432
+DB_DATABASE=postgres
+DB_USERNAME=app_<appli>.<ref>
+DB_PASSWORD=<mot de passe du rôle>
+DB_SCHEMA=<compte|pilot|studio>
+DB_SSLMODE=require
+SESSION_DRIVER=database
+CACHE_STORE=database
+QUEUE_CONNECTION=sync
+MIGRER_AU_DEMARRAGE=1   # le temps de la première migration, puis retirer
+```
+
+Compte uniquement : **clés Passport en variables** (`PASSPORT_PRIVATE_KEY`, `PASSPORT_PUBLIC_KEY`), puisque les fichiers de clés ne survivent pas à un redémarrage. Il faut de nouvelles clés, générées avec `php artisan passport:keys` en local, et jamais celles de la prod.
+
+## Étape 4 : fichiers (Supabase Storage)
+
+- Un bucket privé par appli. Créer des clés d'accès S3 dans Supabase > Storage > S3 Connection.
+- Disque Laravel `s3` : `AWS_ENDPOINT=https://<ref>.supabase.co/storage/v1/s3`, `AWS_DEFAULT_REGION=eu-west-3`, `AWS_USE_PATH_STYLE_ENDPOINT=true`, `AWS_BUCKET=<appli>`, `FILESYSTEM_DISK=s3`.
+- Ajouter `league/flysystem-aws-s3-v3` aux applis qui stockent des fichiers.
+
+## Étape 5 : tâches planifiées
+
+Sur Vercel, aucun cron ne lance `schedule:run`. Les tâches existantes :
+
+| Appli | Tâche | Fréquence |
+|---|---|---|
+| Compte | Purges (événements, audit), fin des accès (`expire-entitlements`) | Chaque jour, dont 2 h 30 |
+| Form'Pilot | `formpilot:importer-agendas`, `formpilot:lire-journal-compte` | Chaque heure |
+| Form'Pilot | `formpilot:sauvegarder` | Chaque nuit (inutile sur Supabase) |
+
+Solution : une route `POST /_planificateur` par appli, protégée par un secret (`SCHEDULE_TOKEN`), qui lance `schedule:run`. Une **Vercel Schedule** l'appelle chaque heure (et à 2 h 30 pour le Compte). Une autre solution est `pg_cron` + `pg_net` dans Supabase, qui appellent la même route.
+
+## Étape 6 : données
+
+1. **D'abord des données de test** : `php artisan migrate --seed`, puis un compte administrateur avec `compte:create-user … --admin`.
+2. Dans la base du Compte de la copie, faire pointer `modules.base_url` et les clients OAuth vers les adresses Vercel.
+3. **Plus tard, une copie réelle**, seulement si elle est décidée (voir RGPD) : `pgloader` sait copier MySQL vers PostgreSQL (Compte, Studio) et SQLite vers PostgreSQL (Pilot), dans le bon schéma. Ensuite, recaler les séquences et comparer le nombre de lignes par table.
+
+## Étape 7 : RGPD
+
+- Supabase et Vercel deviennent des **sous-traitants**. Ce sont des sociétés américaines, même si les données sont à Paris. Il faut signer leurs DPA et les ajouter au registre et à la liste des sous-traitants.
+- Tant que la copie ne contient que des données de test, pas d'impact sur les bêta-testeurs. Copier leurs vraies données exige de mettre à jour la politique de confidentialité avant.
+
+## Étape 8 : bilan du test
+
+À mesurer pendant 2 à 4 semaines : temps de réponse des pages (Vercel + Supabase contre PlanetHoster), stabilité des connexions au pooler, coût réel, confort d'administration (tableau de bord, sauvegardes, logs). Ensuite, décider de garder PlanetHoster, de basculer, ou de faire un mélange (par exemple Supabase seulement pour Form'Stats).
+
+## Répartition
+
+| Qui | Quoi |
+|---|---|
+| Matthieu | Étape 0 (place de projet, projet Vercel, région), DNS Cloudflare, secrets et variables Vercel, DPA |
+| Claude | Schémas et rôles Supabase, PR de compatibilité PostgreSQL (étape 2), CI PostgreSQL, disque S3, route du planificateur, script de copie `pgloader` |
