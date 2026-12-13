@@ -20,6 +20,8 @@ Les adresses de prévisualisation n'ont qu'un seul nom d'hôte : seul le Compte 
 `form-pilot` et `form-studio` reçoivent l'adresse interne du Compte dans `INDEFORM_INTERNAL_URL`. Ne pas la définir à la main. Elle ne sert qu'aux appels de serveur à serveur (`/oauth/token`, `/api/v1/me`, `/api/v1/events`). Les redirections du navigateur gardent `INDEFORM_URL`.
 
 ## Variables à définir dans le projet Vercel (par service)
+Vercel partage les variables entre les trois services du projet. Une variable propre à un service porte le préfixe `COMPTE__`, `PILOT__` ou `STUDIO__`. Au démarrage, `deploy/vercel/demarrer.sh` la recopie sans préfixe dans le seul conteneur concerné : `PILOT__DB_USERNAME` devient `DB_USERNAME` pour Form'Pilot. La version préfixée l'emporte sur une variable commune du même nom.
+
 - `APP_KEY`, `APP_URL` (adresse Vercel de l'application).
 - Base de données **externe** : `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`. Le disque d'un conteneur est effacé à chaque démarrage : SQLite n'y survit pas.
 - `SESSION_DRIVER=database`, `CACHE_STORE=database`. Form'Pilot et Form'Studio : `AUTH_MODE=indeform`, `INDEFORM_URL`, `INDEFORM_CLIENT_ID`, `INDEFORM_CLIENT_SECRET`, `INDEFORM_REDIRECT_URI`.
