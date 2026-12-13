@@ -64,7 +64,7 @@ Hors de ce lot : sur **MySQL / MariaDB**, les migrations de Form'Pilot échouent
 
 ## Étape 3 : hébergement des applis sur Vercel
 
-Déjà décrit dans `docs/deploiement-vercel.md`. Variables par service :
+Déjà décrit dans `docs/deploiement-vercel.md`. Vercel ne connaît que des variables de projet : les valeurs propres à une appli (`APP_KEY`, `APP_URL`, `DB_USERNAME`, `DB_PASSWORD`, `DB_SCHEMA`, client OAuth) prennent le préfixe `COMPTE__`, `PILOT__` ou `STUDIO__`, les autres sont communes. Valeurs vues par chaque appli :
 
 ```
 APP_ENV=staging
