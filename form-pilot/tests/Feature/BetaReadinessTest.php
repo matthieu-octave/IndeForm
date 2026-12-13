@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Client;
 use App\Models\User;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +32,10 @@ class BetaReadinessTest extends TestCase
 
     public function test_backup_writes_a_readable_compressed_copy_and_rotates(): void
     {
+        if (DB::connection()->getDriverName() !== 'sqlite') {
+            $this->markTestSkipped('La sauvegarde VACUUM INTO ne concerne que SQLite.');
+        }
+
         // Base sur fichier, hors transaction de test : VACUUM INTO ne s’exécute pas dans une transaction.
         File::ensureDirectoryExists($this->dir);
         DB::connection()->rollBack();
@@ -81,5 +86,14 @@ class BetaReadinessTest extends TestCase
 
         $this->get(route('login'))->assertOk()->assertSee(route('legal.privacy'));
         $this->actingAs(User::factory()->create())->get(route('dashboard'))->assertOk()->assertSee(route('legal.privacy'));
+    }
+
+    public function test_backup_is_only_scheduled_on_sqlite(): void
+    {
+        $sauvegarde = collect(app(Schedule::class)->events())
+            ->first(fn ($event) => str_contains($event->command ?? '', 'formpilot:sauvegarder'));
+
+        $this->assertNotNull($sauvegarde);
+        $this->assertSame(DB::connection()->getDriverName() === 'sqlite', $sauvegarde->filtersPass($this->app));
     }
 }
