@@ -33,6 +33,24 @@ return [
     'backup_days' => 14,
     'backup_dir' => env('BACKUP_DIR', (getenv('HOME') ?: '/tmp').'/backups/compte'),
 
+    /*
+    | Tâches planifiées appelées par HTTP (copie Vercel, où aucun cron ne lance schedule:run).
+    | POST /_planificateur/compte/{tâche} avec « Authorization: Bearer <CRON_SECRET> ».
+    | Sans CRON_SECRET (PlanetHoster), la route répond 404.
+    */
+    'planificateur' => [
+        'secret' => env('CRON_SECRET') ?: null,
+        'taches' => [
+            'quotidien' => ['compte:purger-journaux', 'compte:expirer-acces'],
+        ],
+    ],
+
+    /*
+    | Disque des captures d'écran jointes aux retours. « local » sur PlanetHoster ; « s3 » sur la copie
+    | Vercel, dont le disque est effacé à chaque démarrage (Supabase Storage, voir docs/deploiement-supabase.md).
+    */
+    'feedback_disk' => env('FEEDBACK_DISK', 'local'),
+
     /* Adresse prévenue à chaque nouveau retour de la bêta (par défaut : adresse de contact de l'éditeur). */
     'feedback_email' => env('FEEDBACK_EMAIL') ?: null,
 

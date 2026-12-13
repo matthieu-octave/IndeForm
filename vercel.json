@@ -11,7 +11,12 @@
       "runtime": "container",
       "entrypoint": "form-pilot/Dockerfile",
       "bindings": [
-        { "type": "service", "service": "compte", "format": "url", "env": "INDEFORM_INTERNAL_URL" }
+        {
+          "type": "service",
+          "service": "compte",
+          "format": "url",
+          "env": "INDEFORM_INTERNAL_URL"
+        }
       ]
     },
     "form-studio": {
@@ -19,21 +24,71 @@
       "runtime": "container",
       "entrypoint": "form-studio/Dockerfile",
       "bindings": [
-        { "type": "service", "service": "compte", "format": "url", "env": "INDEFORM_INTERNAL_URL" }
+        {
+          "type": "service",
+          "service": "compte",
+          "format": "url",
+          "env": "INDEFORM_INTERNAL_URL"
+        }
       ]
     }
   },
   "rewrites": [
     {
-      "source": "/(.*)",
-      "has": [{ "type": "host", "value": "pilot-vercel.mowd.fr" }],
-      "destination": { "service": "form-pilot" }
+      "source": "/_planificateur/compte/(.*)",
+      "destination": {
+        "service": "compte"
+      }
+    },
+    {
+      "source": "/_planificateur/pilot/(.*)",
+      "destination": {
+        "service": "form-pilot"
+      }
     },
     {
       "source": "/(.*)",
-      "has": [{ "type": "host", "value": "studio-vercel.mowd.fr" }],
-      "destination": { "service": "form-studio" }
+      "has": [
+        {
+          "type": "host",
+          "value": "pilot-vercel.mowd.fr"
+        }
+      ],
+      "destination": {
+        "service": "form-pilot"
+      }
     },
-    { "source": "/(.*)", "destination": { "service": "compte" } }
-  ]
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "studio-vercel.mowd.fr"
+        }
+      ],
+      "destination": {
+        "service": "form-studio"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "compte"
+      }
+    }
+  ],
+  "schedules": {
+    "compte-quotidien": {
+      "schedule": "30 2 * * *",
+      "timezone": "Europe/Paris",
+      "path": "/_planificateur/compte/quotidien",
+      "requestMethod": "POST"
+    },
+    "pilot-horaire": {
+      "schedule": "0 * * * *",
+      "timezone": "Europe/Paris",
+      "path": "/_planificateur/pilot/horaire",
+      "requestMethod": "POST"
+    }
+  }
 }

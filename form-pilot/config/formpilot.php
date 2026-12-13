@@ -3,6 +3,18 @@
 return [
     'legacy_owner_email' => env('FORMPILOT_LEGACY_OWNER_EMAIL'),
 
+    /*
+     * Tâches planifiées appelées par HTTP (copie Vercel, où aucun cron ne lance schedule:run).
+     * POST /_planificateur/pilot/{tâche} avec « Authorization: Bearer <CRON_SECRET> ».
+     * Sans CRON_SECRET (PlanetHoster), la route répond 404. Pas de sauvegarde : elle ne concerne que SQLite.
+     */
+    'planificateur' => [
+        'secret' => env('CRON_SECRET') ?: null,
+        'taches' => [
+            'horaire' => ['formpilot:importer-agendas', 'formpilot:lire-journal-compte'],
+        ],
+    ],
+
     // Pause méridienne par défaut (réglable dans le profil de l'entreprise), déduite des
     // créneaux qui l'englobent : une journée 9h-17h compte 7 h.
     'lunch_break' => [

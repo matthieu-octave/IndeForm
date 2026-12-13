@@ -8,11 +8,17 @@ use App\Http\Controllers\IndeformAuthController;
 use App\Http\Controllers\InterventionController;
 use App\Http\Controllers\InterventionPublicationController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\PlanificateurController;
 use App\Http\Controllers\SessionController;
 use App\Http\Middleware\EnsureIndeformSession;
 use App\Http\Middleware\IndeformOnly;
 use App\Http\Middleware\LocalAuthOnly;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Route;
+
+// Tâches planifiées appelées par une Vercel Schedule (voir PlanificateurController). 404 sans CRON_SECRET.
+Route::post('_planificateur/pilot/{tache}', PlanificateurController::class)
+    ->where('tache', '[a-z-]+')->withoutMiddleware([ValidateCsrfToken::class])->name('planificateur');
 
 Route::view('/confidentialite', 'legal.privacy')->name('legal.privacy');
 Route::view('/mentions-legales', 'legal.mentions')->name('legal.notice');

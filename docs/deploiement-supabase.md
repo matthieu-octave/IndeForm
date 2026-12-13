@@ -5,6 +5,7 @@ Objectif : tester Supabase avec une **copie** de la suite (Compte, Form'Pilot, F
 ## Principes
 
 - **La production ne bouge pas.** PlanetHoster reste déployé par `deploiement.yml` à chaque fusion dans `main`. La copie ne partage ni base, ni clés, ni fichiers avec la prod.
+- **Branche `vercel-supabase`.** Le projet Vercel des applis a `vercel-supabase` comme branche de production, et les PR de la copie visent cette branche. `deploiement.yml` ne réagit qu'à `main` : une fusion dans `vercel-supabase` ne touche jamais PlanetHoster. Reporter régulièrement `main` dans `vercel-supabase`, puis, une fois la copie validée, une seule PR `vercel-supabase` → `main`.
 - **Un seul code.** Les applis restent compatibles MySQL, SQLite et PostgreSQL. Les tests GitHub tournent aussi sur PostgreSQL pour le garantir.
 - **Données en France.** Projet Supabase en région `eu-west-3` (Paris), applis Vercel en région `cdg1` (Paris).
 - **Connexion unique inchangée.** On garde Laravel Passport. Supabase Auth n'est pas utilisé dans ce lot.
@@ -88,21 +89,24 @@ Compte uniquement : **clés Passport en variables** (`PASSPORT_PRIVATE_KEY`, `PA
 
 ## Étape 4 : fichiers (Supabase Storage)
 
-- Un bucket privé par appli. Créer des clés d'accès S3 dans Supabase > Storage > S3 Connection.
-- Disque Laravel `s3` : `AWS_ENDPOINT=https://<ref>.supabase.co/storage/v1/s3`, `AWS_DEFAULT_REGION=eu-west-3`, `AWS_USE_PATH_STYLE_ENDPOINT=true`, `AWS_BUCKET=<appli>`, `FILESYSTEM_DISK=s3`.
-- Ajouter `league/flysystem-aws-s3-v3` aux applis qui stockent des fichiers.
+Seul le Compte stocke des fichiers : les captures d'écran jointes aux retours de la bêta.
+
+- Bucket privé `compte` dans `indeform-staging`. Créer des clés d'accès S3 dans Supabase > Storage > S3 Connection.
+- Variables du service `compte` : `FEEDBACK_DISK=s3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT=https://<ref>.supabase.co/storage/v1/s3`, `AWS_DEFAULT_REGION=eu-west-3`, `AWS_USE_PATH_STYLE_ENDPOINT=true`, `AWS_BUCKET=compte`.
+- Le code est prêt : disque réglable (`compte.feedback_disk`, défaut `local`) et `league/flysystem-aws-s3-v3` installé.
 
 ## Étape 5 : tâches planifiées
 
-Sur Vercel, aucun cron ne lance `schedule:run`. Les tâches existantes :
+Sur Vercel, aucun cron ne lance `schedule:run`. Deux **Vercel Schedules** (dans `vercel.json`) appellent des routes protégées, qui lancent directement les commandes. On ne passe pas par `schedule:run`, parce que Vercel décale chaque exécution de quelques minutes (15 min sur l'offre gratuite) et `schedule:run` ne trouverait alors aucune tâche due.
 
-| Appli | Tâche | Fréquence |
-|---|---|---|
-| Compte | Purges (événements, audit), fin des accès (`expire-entitlements`) | Chaque jour, dont 2 h 30 |
-| Form'Pilot | `formpilot:importer-agendas`, `formpilot:lire-journal-compte` | Chaque heure |
-| Form'Pilot | `formpilot:sauvegarder` | Chaque nuit (inutile sur Supabase) |
+| Schedule | Heure (Paris) | Route | Commandes |
+|---|---|---|---|
+| `compte-quotidien` | 2 h 30 | `POST /_planificateur/compte/quotidien` | `compte:purger-journaux`, `compte:expirer-acces` |
+| `pilot-horaire` | chaque heure | `POST /_planificateur/pilot/horaire` | `formpilot:importer-agendas`, `formpilot:lire-journal-compte` |
 
-Solution : une route `POST /_planificateur` par appli, protégée par un secret (`SCHEDULE_TOKEN`), qui lance `schedule:run`. Une **Vercel Schedule** l'appelle chaque heure (et à 2 h 30 pour le Compte). Une autre solution est `pg_cron` + `pg_net` dans Supabase, qui appellent la même route.
+- Variable **`CRON_SECRET`** (au moins 16 caractères aléatoires) sur les services `compte` et `form-pilot`. Vercel l'envoie dans `Authorization: Bearer …`. Sans elle, les routes répondent 404 : c'est le cas sur PlanetHoster, où rien ne change.
+- La sauvegarde `formpilot:sauvegarder` ne concerne que SQLite. Sur Supabase, ce sont les sauvegardes de Supabase qui comptent (quotidiennes sur l'offre Pro).
+- Cible `path` plutôt que `function` : les applis sont des conteneurs, et une cible `path` fonctionne avec n'importe quel service.
 
 ## Étape 6 : données
 
