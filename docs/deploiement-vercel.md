@@ -27,8 +27,8 @@ Les adresses de prévisualisation n'ont qu'un seul nom d'hôte : seul le Compte 
 - `MIGRER_AU_DEMARRAGE=1` le temps d'appliquer les migrations, puis le retirer.
 
 ## Limites connues
-- Fichiers déposés (`storage/app`) : non conservés. À déplacer vers un stockage objet avant tout usage réel.
-- Tâches planifiées (`schedule:run`) et file d'attente de Form'Pilot (`QUEUE_CONNECTION=database`) : rien ne les lance sur Vercel. Prévoir des tâches planifiées Vercel ou `QUEUE_CONNECTION=sync`.
+- Fichiers déposés (`storage/app`) : non conservés. Les captures des retours du Compte vont sur Supabase Storage avec `FEEDBACK_DISK=s3` (voir `docs/deploiement-supabase.md`, étape 4).
+- Tâches planifiées : `schedule:run` ne tourne pas sur Vercel. Les Vercel Schedules `compte-quotidien` et `pilot-horaire` appellent `/_planificateur/…` avec `CRON_SECRET` (étape 5 du même document). File d'attente de Form'Pilot : `QUEUE_CONNECTION=sync`.
 - Dans la base du Compte Vercel, les adresses des modules (table `modules`, colonne `base_url`) et les clients OAuth doivent pointer vers les adresses Vercel.
 
 ## Tester une image en local

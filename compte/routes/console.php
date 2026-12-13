@@ -51,14 +51,22 @@ Artisan::command('compte:create-user {email} {--name=} {--type=internal : custom
     return 0;
 })->purpose('Créer un compte Indé’Form (inscription publique fermée)');
 
-// Journal d'événements des modules conservé 30 jours (spec § 5.4).
-Schedule::call(fn () => SyncEvent::where('created_at', '<', now()->subDays(SyncEvent::RETENTION_DAYS))->delete())->daily()->name('purge-sync-events');
+// Tâches quotidiennes. Sur PlanetHoster, le cron lance schedule:run ; sur Vercel, les mêmes commandes
+// sont appelées par une Vercel Schedule (route /_planificateur, voir config/compte.php).
 
-// Journal d'audit conservé 1 an.
-Schedule::call(fn () => AuditLog::where('created_at', '<', now()->subYear())->delete())->daily()->name('purge-audit-logs');
+// Journal d'événements des modules conservé 30 jours (spec § 5.4), journal d'audit conservé 1 an.
+Artisan::command('compte:purger-journaux', function () {
+    SyncEvent::where('created_at', '<', now()->subDays(SyncEvent::RETENTION_DAYS))->delete();
+    AuditLog::where('created_at', '<', now()->subYear())->delete();
+})->purpose('Purger les journaux d’événements (30 jours) et d’audit (1 an)');
 
 // Fin des essais et abonnements : lecture seule pendant 30 jours, puis suspension.
-Schedule::call(fn () => Entitlements::expire())->dailyAt('02:30')->name('expire-entitlements');
+Artisan::command('compte:expirer-acces', function () {
+    Entitlements::expire();
+})->purpose('Passer en lecture seule puis suspendre les accès arrivés à échéance');
+
+Schedule::command('compte:purger-journaux')->daily();
+Schedule::command('compte:expirer-acces')->dailyAt('02:30');
 
 /*
  * Reprise des comptes de Form'Studio (spec § 7). Le fichier vient de « php artisan studio:export-accounts ».

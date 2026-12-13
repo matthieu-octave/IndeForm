@@ -7,7 +7,13 @@ use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\PasswordResetController;
+use App\Http\Controllers\PlanificateurController;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Route;
+
+// Tâches planifiées appelées par une Vercel Schedule (voir PlanificateurController). 404 sans CRON_SECRET.
+Route::post('_planificateur/compte/{tache}', PlanificateurController::class)
+    ->where('tache', '[a-z-]+')->withoutMiddleware([ValidateCsrfToken::class])->name('planificateur');
 
 Route::view('mentions-legales', 'legal.mentions')->name('legal.notice');
 Route::view('confidentialite', 'legal.privacy')->name('legal.privacy');

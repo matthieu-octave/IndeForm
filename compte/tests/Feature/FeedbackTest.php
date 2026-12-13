@@ -95,6 +95,23 @@ class FeedbackTest extends TestCase
         $this->get(route('feedback.screenshot', $feedback))->assertOk();
     }
 
+    public function test_screenshot_goes_to_the_configured_disk(): void
+    {
+        // Copie Vercel : FEEDBACK_DISK=s3 (Supabase Storage), le disque du conteneur n'étant pas conservé.
+        config(['compte.feedback_disk' => 's3']);
+        Storage::fake('s3');
+        Storage::fake('local');
+        Notification::fake();
+
+        $this->actingAs($this->user)
+            ->post('/retours', $this->bug(['screenshot' => UploadedFile::fake()->image('capture.png', 400, 300)]));
+
+        $feedback = Feedback::sole();
+        Storage::disk('s3')->assertExists($feedback->screenshot_path);
+        Storage::disk('local')->assertMissing($feedback->screenshot_path);
+        $this->get(route('feedback.screenshot', $feedback))->assertOk();
+    }
+
     public function test_a_bug_needs_its_context_but_a_suggestion_does_not(): void
     {
         $this->actingAs($this->user)->post('/retours', $this->bug(['context' => '']))->assertSessionHasErrors('context');

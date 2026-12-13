@@ -63,7 +63,7 @@ class FeedbackController extends Controller
         ]);
 
         $user = $request->user();
-        $path = $request->file('screenshot')?->store('feedback', 'local');
+        $path = $request->file('screenshot')?->store('feedback', config('compte.feedback_disk'));
 
         $feedback = DB::transaction(fn () => Feedback::create([
             ...collect($data)->except('screenshot')->all(),
@@ -110,9 +110,9 @@ class FeedbackController extends Controller
     public function screenshot(Request $request, Feedback $feedback): StreamedResponse
     {
         abort_unless($feedback->user_id === $request->user()->id || $request->user()->is_admin, 404);
-        abort_unless($feedback->screenshot_path && Storage::disk('local')->exists($feedback->screenshot_path), 404);
+        abort_unless($feedback->screenshot_path && Storage::disk(config('compte.feedback_disk'))->exists($feedback->screenshot_path), 404);
 
-        return Storage::disk('local')->response($feedback->screenshot_path, null, ['Cache-Control' => 'private, max-age=3600']);
+        return Storage::disk(config('compte.feedback_disk'))->response($feedback->screenshot_path, null, ['Cache-Control' => 'private, max-age=3600']);
     }
 
     private function authorizeOwner(Request $request, Feedback $feedback): void
