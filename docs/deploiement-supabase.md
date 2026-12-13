@@ -23,19 +23,21 @@ Adresses : `compte-vercel.mowd.fr` (à ajouter), `pilot-vercel.mowd.fr`, `studio
 
 ## Étape 0 : prérequis (Matthieu)
 
-1. **Libérer une place de projet gratuit** : mettre en pause ou supprimer un des 2 projets gratuits actifs (« Test » est vide). Une autre solution est de passer l'organisation sur l'offre Pro (25 $/mois) : pas de mise en pause après 7 jours d'inactivité, sauvegardes quotidiennes conservées 7 jours.
-2. Créer le projet `indeform-staging` en `eu-west-3`. Noter le mot de passe de la base dans le gestionnaire de mots de passe, jamais dans le dépôt.
+1. ~~**Libérer une place de projet gratuit**~~ (fait : « Test » en pause) : mettre en pause ou supprimer un des 2 projets gratuits actifs (« Test » est vide). Une autre solution est de passer l'organisation sur l'offre Pro (25 $/mois) : pas de mise en pause après 7 jours d'inactivité, sauvegardes quotidiennes conservées 7 jours.
+2. ~~Créer le projet `indeform-staging` en `eu-west-3`.~~ Fait le 13/12/2026 (« Test » mis en pause pour libérer la place). Reste à réinitialiser le mot de passe `postgres` (Database > Settings) et à le ranger dans le gestionnaire de mots de passe, jamais dans le dépôt.
 3. Créer le projet Vercel depuis le dépôt GitHub `IndeForm` (Vercel Services est en bêta). Régler la région des fonctions sur **Paris (`cdg1`)**.
 
 ## Étape 1 : base de données
 
-1. Créer les schémas et les rôles (une migration SQL Supabase, appliquée par Claude) :
+1. **Fait le 13/12/2026** sur `indeform-staging` (référence `ojljzixzekorjnnnqbcf`, migration `indeform_schemas_et_roles`) :
    ```sql
-   create schema compte; create schema pilot; create schema studio;
-   create role app_compte login password '…'; grant usage, create on schema compte to app_compte;
+   create role app_compte login;                                      -- sans mot de passe
+   grant app_compte to postgres with inherit false, set true;         -- requis en PostgreSQL 16+
+   create schema compte authorization app_compte;                     -- app_compte possède son schéma
    alter role app_compte set search_path = compte;
    -- idem pour app_pilot (schéma pilot) et app_studio (schéma studio)
    ```
+   Il reste à **définir les mots de passe à la main** dans l'éditeur SQL de Supabase (`alter role app_compte password '…';`), pour qu'ils ne passent jamais par une conversation ni par le dépôt. Chaque utilisateur ne voit que son schéma.
    Les schémas `compte`, `pilot` et `studio` ne sont pas exposés par l'API REST de Supabase. Les tables ne sont joignables que par les applis.
 2. **Connexion depuis Vercel par le pooler Supavisor**, pas par l'adresse directe `db.<ref>.supabase.co`, qui n'est joignable qu'en IPv6 :
    - hôte `aws-0-eu-west-3.pooler.supabase.com` (à recopier depuis Supabase > Connect) ;
