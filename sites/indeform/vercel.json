@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    { "source": "/", "destination": "/indeform/", "permanent": false },
+    { "source": "/indeform", "destination": "/indeform/", "permanent": false }
+  ],
+  "rewrites": [
+    { "source": "/indeform/", "destination": "/index.html" },
+    { "source": "/indeform/:path+", "destination": "/:path+" }
+  ]
+}

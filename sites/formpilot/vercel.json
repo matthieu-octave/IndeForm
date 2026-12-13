@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    { "source": "/", "destination": "/formpilot/", "permanent": false },
+    { "source": "/formpilot", "destination": "/formpilot/", "permanent": false }
+  ],
+  "rewrites": [
+    { "source": "/formpilot/", "destination": "/index.html" },
+    { "source": "/formpilot/:path+", "destination": "/:path+" }
+  ]
+}
