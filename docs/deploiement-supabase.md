@@ -47,15 +47,19 @@ Adresses : `compte-vercel.mowd.fr` (à ajouter), `pilot-vercel.mowd.fr`, `studio
    Si le nombre de connexions devient un problème, passer au mode transaction (port 6543) avec `PDO::ATTR_EMULATE_PREPARES => true`.
 3. Dans `config/database.php` des trois applis : `'search_path' => env('DB_SCHEMA', 'public')`.
 
-## Étape 2 : compatibilité PostgreSQL du code
+## Étape 2 : compatibilité PostgreSQL du code (fait le 13/12/2026)
+
+Les trois suites de tests passent sur PostgreSQL. Elles ont aussi été lancées avec un utilisateur restreint propriétaire de son seul schéma, comme `app_compte` sur Supabase, et les trois applis partageaient alors une même base sans pouvoir lire les schémas des autres.
 
 | Fichier | Problème | Correction |
 |---|---|---|
-| `compte/app/Support/Usage.php` | Taille de la base lue dans `information_schema.tables` (`data_length`), propre à MySQL | Branche PostgreSQL : `select sum(pg_total_relation_size(quote_ident(schemaname)||'.'||quote_ident(tablename))) from pg_tables where schemaname = current_schema()` |
-| `form-pilot/app/Console/Commands/BackupDatabase.php` | `VACUUM INTO`, propre à SQLite | Sur PostgreSQL, ne rien faire et s'appuyer sur les sauvegardes Supabase, avec un message clair dans le journal |
-| Les trois applis | Migrations jamais testées sur PostgreSQL | Ajouter un service `postgres:17` dans les workflows `*-tests.yml` et faire tourner la suite avec `DB_CONNECTION=pgsql` |
+| `*/config/database.php`, `*/.env.example` | Schéma PostgreSQL figé à `public` | `DB_SCHEMA` (défaut `public`) et `DB_SSLMODE` réglables partout |
+| `compte/app/Support/Usage.php` | Taille de la base mesurée seulement en MySQL ou SQLite | Branche PostgreSQL limitée aux schémas du Compte (`current_schemas`) ; test `UsageTest` |
+| `form-pilot/app/Models/Intervention.php` + `app/Casts/HeureMinute.php` | Colonnes `time` : PostgreSQL et MySQL renvoient `09:00:00`, SQLite `09:00`. Une resynchronisation d'agenda croyait l'intervention modifiée et la repassait à valider | Cast `HeureMinute` : toujours `HH:MM`, comparaison sans les secondes |
+| `form-pilot/routes/console.php` | Sauvegarde `VACUUM INTO` (SQLite) planifiée chaque nuit quelle que soit la base | Planifiée seulement sur SQLite ; ailleurs, l'hébergeur de la base sauvegarde |
+| `.github/workflows/*-tests.yml` | Tests seulement sur SQLite | Matrice SQLite + PostgreSQL 17 |
 
-Points à surveiller pendant les tests : comparaisons de texte sensibles à la casse (PostgreSQL distingue `A` et `a`, contrairement à MySQL), `orderByRaw('workspace_id is not null')` (valide en PostgreSQL), colonnes booléennes et JSON.
+Hors de ce lot : sur **MySQL / MariaDB**, les migrations de Form'Pilot échouent (`2026_11_28_000000_add_business_profile_and_invoice_tracking.php` supprime un index unique encore utilisé par une clé étrangère). C'est sans effet sur la prod actuelle (Form'Pilot y est en SQLite), mais à corriger avant tout passage de Form'Pilot à MySQL.
 
 ## Étape 3 : hébergement des applis sur Vercel
 

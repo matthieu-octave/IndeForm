@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\HeureMinute;
 use App\Models\Concerns\BelongsToUser;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
@@ -69,6 +70,8 @@ class Intervention extends Model
     {
         return [
             'scheduled_on' => 'date',
+            'starts_at' => HeureMinute::class,
+            'ends_at' => HeureMinute::class,
             'duration_minutes' => 'integer',
             'is_billable' => 'boolean',
             'calendar_dirty_at' => 'datetime',

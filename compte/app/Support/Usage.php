@@ -9,7 +9,7 @@ use Illuminate\Support\Number;
 /** Indicateurs de consommation des ressources (console d'administration). */
 class Usage
 {
-    /** Taille de la base du Compte, en octets (MySQL / MariaDB ou SQLite). */
+    /** Taille de la base du Compte, en octets (MySQL / MariaDB, PostgreSQL ou SQLite). */
     public static function databaseBytes(): ?int
     {
         try {
@@ -18,6 +18,14 @@ class Usage
                 return (int) DB::selectOne(
                     'select coalesce(sum(data_length + index_length), 0) as size from information_schema.tables where table_schema = ?',
                     [$connection->getDatabaseName()],
+                )->size;
+            }
+            if ($connection->getDriverName() === 'pgsql') {
+                // Seulement le ou les schémas du Compte (search_path), pas toute la base partagée avec les modules.
+                return (int) DB::selectOne(
+                    'select coalesce(sum(pg_total_relation_size(c.oid)), 0) as size from pg_class c '
+                    .'join pg_namespace n on n.oid = c.relnamespace '
+                    ."where c.relkind in ('r', 'm', 'p') and n.nspname = any(current_schemas(false))",
                 )->size;
             }
             $file = $connection->getDatabaseName();

@@ -9,7 +9,31 @@ on:
 
 jobs:
   tests:
+    name: tests (${{ matrix.base }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # SQLite : production actuelle de Form'Pilot et tests locaux. PostgreSQL : copie sur Supabase.
+        base: [sqlite, pgsql]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: laravel
+          POSTGRES_PASSWORD: laravel
+          POSTGRES_DB: tests
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # Vides pour SQLite : phpunit.xml garde alors sa base en mémoire.
+      DB_CONNECTION: ${{ matrix.base }}
+      DB_HOST: ${{ matrix.base == 'pgsql' && '127.0.0.1' || '' }}
+      DB_PORT: ${{ matrix.base == 'pgsql' && '5432' || '' }}
+      DB_DATABASE: ${{ matrix.base == 'pgsql' && 'tests' || ':memory:' }}
+      DB_USERNAME: ${{ matrix.base == 'pgsql' && 'laravel' || '' }}
+      DB_PASSWORD: ${{ matrix.base == 'pgsql' && 'laravel' || '' }}
     defaults:
       run:
         working-directory: form-pilot
@@ -18,7 +42,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: mbstring, pdo_sqlite, sqlite3
+          extensions: mbstring, pdo_sqlite, sqlite3, pdo_pgsql
           coverage: none
       - name: Cache Composer
         uses: actions/cache@v4
