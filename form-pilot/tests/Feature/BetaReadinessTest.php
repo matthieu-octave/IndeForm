@@ -31,6 +31,9 @@ class BetaReadinessTest extends TestCase
 
     public function test_backup_writes_a_readable_compressed_copy_and_rotates(): void
     {
+        if (DB::connection()->getDriverName() !== 'sqlite') {
+            $this->markTestSkipped('Sauvegarde SQLite : la suite tourne sur une autre base.');
+        }
         // Base sur fichier, hors transaction de test : VACUUM INTO ne s’exécute pas dans une transaction.
         File::ensureDirectoryExists($this->dir);
         DB::connection()->rollBack();
@@ -64,6 +67,40 @@ class BetaReadinessTest extends TestCase
         file_put_contents($restored, gzdecode(file_get_contents($files[0])));
         $pdo = new \PDO('sqlite:'.$restored);
         $this->assertSame('Organisme sauvegardé', $pdo->query('select name from clients')->fetchColumn());
+    }
+
+    public function test_backup_dumps_a_mysql_database(): void
+    {
+        if (! in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+            $this->markTestSkipped('Sauvegarde MySQL : la suite tourne sur SQLite.');
+        }
+
+        // mysqldump lit dans sa propre connexion : les données doivent être validées.
+        DB::connection()->rollBack();
+        $user = User::factory()->create();
+        $client = Client::forUser($user->id)->create(['name' => 'Organisme sauvegardé']);
+
+        try {
+            File::ensureDirectoryExists($this->dir);
+            $old = $this->dir.'/formpilot-2026-01-01_030000.sqlite.gz';
+            file_put_contents($old, 'ancienne copie SQLite');
+            touch($old, now()->subDays(20)->getTimestamp());
+
+            $this->artisan('formpilot:sauvegarder', ['--dossier' => $this->dir, '--jours' => 14])->assertSuccessful();
+
+            $this->assertFileDoesNotExist($old, 'la rotation couvre aussi les anciennes copies SQLite');
+            $files = glob($this->dir.'/formpilot-*.sql.gz');
+            $this->assertCount(1, $files);
+            $this->assertSame([], glob($this->dir.'/formpilot-*.sql'), 'aucune copie non compressée ne reste');
+            $this->assertSame('0600', substr(sprintf('%o', fileperms($files[0])), -4));
+            $dump = gzdecode(file_get_contents($files[0]));
+            $this->assertStringContainsString('CREATE TABLE `interventions`', $dump);
+            $this->assertStringContainsString('Organisme sauvegardé', $dump);
+        } finally {
+            $client->delete();
+            $user->delete();
+            DB::connection()->beginTransaction();
+        }
     }
 
     public function test_backup_is_scheduled_daily(): void

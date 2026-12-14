@@ -34,3 +34,57 @@ jobs:
         run: vendor/bin/pint --test
       - name: Tests
         run: php artisan test
+
+  # Même suite sur MySQL et MariaDB (bases de PlanetHoster), pour préparer et garantir la bascule depuis SQLite.
+  # Job distinct : le check obligatoire « tests » de la règle de main reste inchangé.
+  tests-mysql:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        base: ['mysql:8.0', 'mariadb:10.11']
+    services:
+      db:
+        image: ${{ matrix.base }}
+        env:
+          MYSQL_ROOT_PASSWORD: racine
+          MYSQL_DATABASE: formpilot_test
+          MYSQL_USER: formpilot
+          MYSQL_PASSWORD: formpilot
+          MARIADB_ROOT_PASSWORD: racine
+          MARIADB_DATABASE: formpilot_test
+          MARIADB_USER: formpilot
+          MARIADB_PASSWORD: formpilot
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pracine || healthcheck.sh --connect"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    defaults:
+      run:
+        working-directory: form-pilot
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: formpilot_test
+      DB_USERNAME: formpilot
+      DB_PASSWORD: formpilot
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_sqlite, sqlite3, pdo_mysql
+          coverage: none
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ runner.os }}-${{ hashFiles('form-pilot/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+      - name: Dépendances
+        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Configuration
+        run: cp .env.example .env && php artisan key:generate
+      - name: Tests sur ${{ matrix.base }}
+        run: php artisan test

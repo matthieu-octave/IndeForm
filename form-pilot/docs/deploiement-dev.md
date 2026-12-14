@@ -85,6 +85,8 @@ Vérifier `php artisan schedule:list` et activer l’import horaire dans **Conne
 
 La commande `php artisan formpilot:sauvegarder` copie la base SQLite dans `~/backups/formpilot/formpilot-AAAA-MM-JJ_HHMMSS.sqlite.gz` (dossier hors de l’application, lisible par le seul compte), y compris pendant l’utilisation : elle lit un instantané cohérent avec `VACUUM INTO`, fichiers WAL compris. Les copies de plus de 14 jours sont supprimées. Le planificateur la lance chaque nuit à 3 h 30 ; il faut donc la tâche cron `schedule:run` de la section précédente. Réglages facultatifs dans `.env` : `BACKUP_DIR`, `BACKUP_KEEP_DAYS`, `BACKUP_TIME`.
 
+Avec une base MySQL / MariaDB, la même commande passe par `mysqldump` et produit `formpilot-AAAA-MM-JJ_HHMMSS.sql.gz` (restauration : `gunzip -c FICHIER.sql.gz | mysql -u UTILISATEUR -p NOM_DE_LA_BASE`). Réglage facultatif : `BACKUP_MYSQLDUMP`. Bascule depuis SQLite : [migration-mysql.md](migration-mysql.md).
+
 Tester une fois à la main, puis vérifier le lendemain matin qu’un nouveau fichier est apparu :
 
 ```sh

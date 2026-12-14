@@ -38,5 +38,7 @@ return [
         'dir' => env('BACKUP_DIR', (getenv('HOME') ?: dirname(base_path())).'/backups/formpilot'),
         'keep_days' => (int) env('BACKUP_KEEP_DAYS', 14),
         'time' => env('BACKUP_TIME', '03:30'),
+        // Base MySQL uniquement : chemin de mysqldump s'il n'est pas dans le PATH de PHP.
+        'mysqldump' => env('BACKUP_MYSQLDUMP', 'mysqldump'),
     ],
 ];

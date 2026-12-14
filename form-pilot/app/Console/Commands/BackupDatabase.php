@@ -4,22 +4,27 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\Process\Process;
 
 /**
- * Sauvegarde de la base SQLite, cohérente même pendant l'utilisation (VACUUM INTO lit un instantané,
- * fichiers WAL compris), compressée, lisible par le seul propriétaire, avec rotation.
+ * Sauvegarde de la base, cohérente même pendant l'utilisation, compressée, lisible par le seul propriétaire,
+ * avec rotation.
+ * - SQLite : VACUUM INTO lit un instantané (fichiers WAL compris) → formpilot-AAAA-MM-JJ_HHMMSS.sqlite.gz
+ * - MySQL / MariaDB : mysqldump --single-transaction → formpilot-AAAA-MM-JJ_HHMMSS.sql.gz
+ *   (restauration : gunzip -c FICHIER.sql.gz | mysql -u UTILISATEUR -p NOM_DE_LA_BASE)
  * Restauration : docs/deploiement-dev.md, section « Sauvegardes et restauration ».
  */
 class BackupDatabase extends Command
 {
     protected $signature = 'formpilot:sauvegarder {--dossier= : dossier de destination (par défaut BACKUP_DIR)} {--jours= : nombre de jours conservés (par défaut BACKUP_KEEP_DAYS)}';
 
-    protected $description = 'Sauvegarde la base SQLite de Form’Pilot (compressée, avec rotation)';
+    protected $description = 'Sauvegarde la base de Form’Pilot, SQLite ou MySQL (compressée, avec rotation)';
 
     public function handle(): int
     {
-        if (DB::connection()->getDriverName() !== 'sqlite') {
-            $this->error('Cette commande ne sauvegarde que SQLite. Utilisez l’outil de l’hébergeur pour une autre base.');
+        $driver = DB::connection()->getDriverName();
+        if (! in_array($driver, ['sqlite', 'mysql', 'mariadb'], true)) {
+            $this->error("Base {$driver} non prise en charge : utilisez l’outil de l’hébergeur.");
 
             return self::FAILURE;
         }
@@ -39,11 +44,15 @@ class BackupDatabase extends Command
         @chmod($dir, 0700);
 
         $stamp = now()->format('Y-m-d_His');
-        $raw = "{$dir}/formpilot-{$stamp}.sqlite";
+        $raw = "{$dir}/formpilot-{$stamp}.".($driver === 'sqlite' ? 'sqlite' : 'sql');
         $target = $raw.'.gz';
 
         try {
-            DB::statement('VACUUM INTO ?', [$raw]);
+            if ($driver === 'sqlite') {
+                DB::statement('VACUUM INTO ?', [$raw]);
+            } else {
+                $this->dumpMysql($raw);
+            }
             $this->compress($raw, $target);
         } catch (\Throwable $e) {
             @unlink($raw);
@@ -56,7 +65,7 @@ class BackupDatabase extends Command
         @chmod($target, 0600);
 
         $removed = 0;
-        foreach (glob("{$dir}/formpilot-*.sqlite.gz") ?: [] as $file) {
+        foreach ([...glob("{$dir}/formpilot-*.sqlite.gz") ?: [], ...glob("{$dir}/formpilot-*.sql.gz") ?: []] as $file) {
             if ($file !== $target && filemtime($file) < now()->subDays($keepDays)->getTimestamp()) {
                 $removed += (int) @unlink($file);
             }
@@ -66,6 +75,44 @@ class BackupDatabase extends Command
         $this->info(now()->format('Y-m-d H:i:s')." sauvegarde OK : {$target} ({$size} Ko, {$removed} ancienne(s) supprimée(s))");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * mysqldump avec identifiants dans un fichier temporaire privé : le mot de passe n'apparaît pas
+     * dans la liste des processus.
+     */
+    private function dumpMysql(string $target): void
+    {
+        $config = DB::connection()->getConfig();
+        $cnf = tempnam(sys_get_temp_dir(), 'fpdump');
+        if ($cnf === false) {
+            throw new \RuntimeException('fichier temporaire impossible');
+        }
+        chmod($cnf, 0600);
+        $quote = fn ($value) => '"'.addcslashes((string) $value, '"\\').'"';
+        $lines = ['[client]', 'user='.$quote($config['username'] ?? ''), 'password='.$quote($config['password'] ?? '')];
+        if (filled($config['unix_socket'] ?? null)) {
+            $lines[] = 'socket='.$quote($config['unix_socket']);
+        } else {
+            $lines[] = 'host='.$quote($config['host'] ?? '127.0.0.1');
+            $lines[] = 'port='.(int) ($config['port'] ?? 3306);
+        }
+        file_put_contents($cnf, implode("\n", $lines)."\n");
+
+        try {
+            $binary = (string) config('formpilot.backup.mysqldump', 'mysqldump');
+            $process = new Process([
+                $binary, '--defaults-extra-file='.$cnf, '--single-transaction', '--quick', '--no-tablespaces',
+                '--default-character-set=utf8mb4', '--result-file='.$target, (string) $config['database'],
+            ]);
+            $process->setTimeout(600)->run();
+            if (! $process->isSuccessful()) {
+                throw new \RuntimeException(trim($process->getErrorOutput()) ?: 'mysqldump a échoué');
+            }
+            chmod($target, 0600);
+        } finally {
+            @unlink($cnf);
+        }
     }
 
     private function compress(string $source, string $target): void

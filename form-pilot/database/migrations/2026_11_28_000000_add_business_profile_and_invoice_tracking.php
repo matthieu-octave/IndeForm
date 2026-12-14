@@ -28,8 +28,9 @@ return new class extends Migration
         });
         DB::table('invoices')->where('status', '!=', 'draft')->update(['draft_slot' => null]);
         Schema::table('invoices', function (Blueprint $table) {
-            $table->dropUnique(['client_id', 'period']);
+            // Nouvel index d'abord : sous MySQL, la clé étrangère client_id a besoin d'un index qui commence par client_id.
             $table->unique(['client_id', 'period', 'draft_slot']);
+            $table->dropUnique(['client_id', 'period']);
         });
         Schema::table('invoice_lines', fn (Blueprint $table) => $table->json('planning_snapshot')->nullable());
     }
