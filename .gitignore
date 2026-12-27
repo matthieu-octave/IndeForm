@@ -5,3 +5,7 @@
 /journal/*.xlsx
 /journal/archives/
 .env
+
+# Fichiers temporaires des mises à jour sur le serveur (deploy/bascule.sh)
+/.preparation/
+.vendor-ancien/

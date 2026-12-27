@@ -21,6 +21,9 @@ COMPTE_SRC="$HOME/apps/compte-src/compte"
 STUDIO_SRC="$HOME/apps/form-studio-src/form-studio"
 WORK="$HOME/indeform-deploiement"
 
+# Un déploiement précédent en échec a pu laisser le code d'un autre commit.
+rm -rf "$WORK"
+
 etape() { printf '\n==> %s\n' "$*"; }
 
 # Code du commit déployé, téléchargé une seule fois (le dépôt est public).
@@ -56,32 +59,39 @@ deployer_form_pilot() {
     ls -1t "$HOME"/backups/formpilot-code/formpilot-code-*.tar.gz | tail -n +11 | xargs -r rm -f
 
     source_du_commit
-    local ancien_lock="" nouveau_lock
-    [ -f "$PILOT_APP/composer.lock" ] && ancien_lock=$(md5sum < "$PILOT_APP/composer.lock")
-    nouveau_lock=$(md5sum < "$WORK/src/form-pilot/composer.lock")
+    source "$WORK/src/deploy/bascule.sh"
 
-    etape "Form'Pilot : mise à jour du code"
-    rsync -a --exclude .env --exclude 'database/database.sqlite*' --exclude storage/ --exclude vendor/ \
-        "$WORK/src/form-pilot/" "$PILOT_APP/"
+    # Paquets partagés (dépôts Composer de type « path ») : ../shared/…, relatifs à l'appli.
+    local partages
+    partages="$(dirname "$PILOT_APP")/shared"
+    rm -rf "$WORK/shared-ancien" && mkdir -p "$partages" "$WORK/shared-ancien"
+    rsync -a "$partages/" "$WORK/shared-ancien/"
+    PILOT_ARCHIVE="$archive"
+    PILOT_PARTAGES="$partages"
 
-    # Paquets partagés (dépôts Composer de type « path » : ../shared/…, relatifs à l'appli).
-    etape "Form'Pilot : paquets partagés"
-    mkdir -p "$(dirname "$PILOT_APP")/shared"
-    local paquet
-    for paquet in indeform-sso indeform-datadog; do
-        rsync -a --delete "$WORK/src/shared/$paquet/" "$(dirname "$PILOT_APP")/shared/$paquet/"
-    done
+    # Fichiers qui n'existent pas encore dans l'appli : à retirer en cas de retour arrière.
+    (cd "$WORK/src/form-pilot" && find . -type f -print0 | while IFS= read -r -d '' f; do
+        [ -e "$PILOT_APP/$f" ] || printf '%s\0' "$f"
+    done) > "$WORK/fichiers-ajoutes"
 
+    placer_code() {
+        rsync -a --exclude .env --exclude 'database/database.sqlite*' --exclude storage/ --exclude vendor/ \
+            "$WORK/src/form-pilot/" "$PILOT_APP/"
+        local paquet
+        for paquet in indeform-sso indeform-datadog; do
+            rsync -a --delete "$WORK/src/shared/$paquet/" "$PILOT_PARTAGES/$paquet/"
+        done
+    }
+    retablir_code() {
+        (cd "$PILOT_APP" && xargs -0 -r rm -f -- < "$WORK/fichiers-ajoutes")
+        tar -xzf "$PILOT_ARCHIVE" -C "$(dirname "$PILOT_APP")" --exclude=.env
+        rsync -a --delete "$WORK/shared-ancien/" "$PILOT_PARTAGES/"
+    }
+    mettre_en_cache() { php artisan optimize:clear && php artisan optimize; }
+
+    etape "Form'Pilot : mise à jour"
+    basculer "$WORK/src/form-pilot" "$PILOT_APP"
     cd "$PILOT_APP"
-    if [ "$ancien_lock" != "$nouveau_lock" ] || [ ! -d vendor ]; then
-        etape "Form'Pilot : dépendances (composer.lock a changé)"
-        composer install --no-dev --optimize-autoloader --no-interaction
-    fi
-
-    etape "Form'Pilot : migrations et caches"
-    php artisan migrate --force
-    php artisan optimize:clear
-    php artisan optimize
     cp public/css/app.css "$PILOT_PUBLIC/css/app.css"
     # Favicons : sans eux, chaque page déclenche un 404 traité par Laravel.
     cp public/favicon.svg public/favicon.ico "$PILOT_PUBLIC/"
