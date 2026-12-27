@@ -69,12 +69,16 @@
         return true;
     };
 
+    let script = null;
+    let stopped = false;
+
     const start = () => {
-        if (window.DD_RUM) return window.DD_RUM.setTrackingConsent?.('granted');
-        const script = document.createElement('script');
+        if (script) return;
+        script = document.createElement('script');
         script.async = true;
         script.src = @js(Datadog::scriptOrigin().'/eu1/v6/datadog-rum-slim.js');
-        script.onload = () => window.DD_RUM?.init({
+        // L'accord a pu être retiré pendant le chargement du script.
+        script.onload = () => stopped || window.DD_RUM?.init({
             applicationId: @js(config('datadog.rum.application_id')),
             clientToken: @js(config('datadog.rum.client_token')),
             site: @js(config('datadog.site')),
@@ -94,6 +98,16 @@
         });
         document.head.append(script);
     };
+    // Arrêt définitif pour cette page : le SDK ne sait pas reprendre sa session une fois son cookie effacé.
+    // Un accord redonné prend donc effet à la page suivante.
+    const stop = () => {
+        if (script) {
+            stopped = true;
+            window.DD_RUM?.setTrackingConsent('not-granted');
+            window.DD_RUM?.stopSession();
+        }
+        document.cookie = '_dd_s=; Max-Age=0; path=/';
+    };
 
     const show = () => { banner.hidden = false; };
     document.querySelectorAll('[data-dd-choix]').forEach((link) => link.addEventListener('click', (event) => {
@@ -106,17 +120,22 @@
         if (!choix) return;
         save(choix);
         banner.hidden = true;
-        if (choix === 'oui') return start();
-        if (window.DD_RUM) {
-            window.DD_RUM.setTrackingConsent?.('not-granted');
-            window.DD_RUM.stopSession?.();
-        }
-        document.cookie = '_dd_s=; Max-Age=0; path=/';
+        if (choix === 'oui') start();
+        else stop();
     });
 
     const choix = read();
     if (choix === 'oui') start();
     else if (choix === null) show();
+
+    // Un retrait vaut pour tous les onglets, y compris une page restaurée par le bouton « Retour ».
+    const sync = () => {
+        const choix = read();
+        banner.hidden = choix !== null;
+        if (choix !== 'oui') stop();
+    };
+    window.addEventListener('storage', (event) => { if (event.key === KEY || event.key === null) sync(); });
+    window.addEventListener('pageshow', (event) => { if (event.persisted) sync(); });
 })();
 </script>
 @endif
