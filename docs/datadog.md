@@ -21,6 +21,7 @@ Services : `indeform-compte`, `indeform-form-pilot`, `indeform-form-studio`.
    DD_ENV=production
    ```
    Test : `php artisan tinker --execute="Log::error('Test Datadog')"`. L'erreur apparaît dans Logs en moins d'une minute.
+   Sinon, chercher « Datadog : » dans le journal d'erreurs de PHP : un envoi refusé (`HTTP 403` = clé invalide) ou impossible y est signalé.
 4. **Mesure navigateur** : seulement après les vérifications ci-dessous.
    ```
    DD_RUM_APPLICATION_ID=bd8e2409-4fc9-444d-941c-8be81c901f82
@@ -41,7 +42,7 @@ Sur Vercel, définir les mêmes variables dans le projet.
 
 **Erreurs du serveur** : classe de l'erreur, fichier et ligne, pile d'appels sans arguments, modèle de route (`/interventions/{intervention}`). Jamais l'identité, l'adresse IP ni les données du formulaire.
 Le message n'est transmis que pour les erreurs de PHP et les erreurs HTTP. Il est retiré pour les autres exceptions : Google, Outlook et la base y recopient des données. Le détail reste dans `storage/logs`.
-Les e-mails, adresses web, jetons et longs nombres sont masqués dans les messages écrits par nos soins. Un nom de personne ne serait pas reconnu : **ne pas écrire de donnée personnelle dans un `Log::error()`**.
+Les e-mails, adresses web, adresses IPv4, jetons et longs nombres sont masqués dans les messages écrits par nos soins. Un nom de personne ne serait pas reconnu : **ne pas écrire de donnée personnelle dans un `Log::error()`**.
 Limite connue : une page arrêtée par manque de mémoire PHP n'est pas signalée à Datadog.
 Seules les clés de contexte `provider` et `type` sont transmises (`Redactor::CONTEXT`).
 
