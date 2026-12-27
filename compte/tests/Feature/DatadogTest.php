@@ -107,7 +107,46 @@ class DatadogTest extends TestCase
         Http::fake(fn () => throw new ConnectionException('délai dépassé'));
         Route::get('/test-erreur', fn () => Log::error('Panne') ?? 'ok');
 
-        $this->get('/test-erreur')->assertOk();
+        $journal = $this->phpErrorLog(fn () => $this->get('/test-erreur')->assertOk());
+
+        $this->assertStringContainsString('Datadog : envoi impossible (ConnectionException)', $journal);
+    }
+
+    public function test_a_refusal_by_datadog_is_reported_in_the_php_log(): void
+    {
+        $this->enableLogs();
+        Http::swap(new Factory);
+        Http::fake(['http-intake.logs.datadoghq.eu/*' => Http::response(['errors' => ['Forbidden']], 403)]);
+        Route::get('/test-erreur', fn () => Log::error('Panne chez Durand') ?? 'ok');
+
+        $journal = $this->phpErrorLog(fn () => $this->get('/test-erreur')->assertOk());
+
+        $this->assertStringContainsString('Datadog : envoi refusé (HTTP 403)', $journal);
+        $this->assertStringNotContainsString('cle-test', $journal);
+        $this->assertStringNotContainsString('Durand', $journal);
+    }
+
+    public function test_an_accepted_delivery_leaves_the_php_log_empty(): void
+    {
+        $this->enableLogs();
+
+        $journal = $this->phpErrorLog(function () {
+            Log::error('Panne');
+            app()->terminate();
+        });
+
+        $this->assertCount(1, $this->sent());
+        $this->assertSame('', $journal);
+    }
+
+    public function test_ip_addresses_are_masked_whatever_their_length(): void
+    {
+        $this->enableLogs();
+
+        Log::error('Refus pour 8.8.8.8, puis 192.168.10.25.');
+        app()->terminate();
+
+        $this->assertSame('Refus pour [adresse IP], puis [adresse IP].', $this->sent()[0]['message']);
     }
 
     /** Active l'envoi sur un canal neuf, sans écrire dans le journal local. */
@@ -116,6 +155,21 @@ class DatadogTest extends TestCase
         config(['datadog.api_key' => 'cle-test', 'logging.channels.test' => ['driver' => 'monolog', 'handler' => NullHandler::class, 'tap' => [SendErrorsToDatadog::class]]]);
         Log::setDefaultDriver('test');
         Http::fake(['http-intake.logs.datadoghq.eu/*' => Http::response([], 202)]);
+    }
+
+    /** Contenu écrit dans le journal d'erreurs de PHP pendant l'action. */
+    private function phpErrorLog(callable $action): string
+    {
+        $file = tempnam(sys_get_temp_dir(), 'dd');
+        $previous = ini_set('error_log', $file);
+        try {
+            $action();
+
+            return (string) file_get_contents($file);
+        } finally {
+            ini_set('error_log', (string) $previous);
+            unlink($file);
+        }
     }
 
     /** @return list<array<string, mixed>> */

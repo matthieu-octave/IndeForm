@@ -47,9 +47,10 @@ class Redactor
         $text = preg_replace([
             '#\b[a-z][a-z0-9+.-]*://[^\s"\'<>]+#iu',
             '/[^\s@"\'<>:=(),;]+@[^\s@"\'<>:=(),;]+/u',
+            '/\b\d{1,3}(?:\.\d{1,3}){3}\b/',
             '/\b(?=[\w-]*\d)[\w-]{20,}\b/u',
             '/\d(?:[ .-]?\d){5,}/u',
-        ], ['[adresse web]', '[e-mail]', '[jeton]', '[nombre]'], $text) ?? '[texte illisible]';
+        ], ['[adresse web]', '[e-mail]', '[adresse IP]', '[jeton]', '[nombre]'], $text) ?? '[texte illisible]';
 
         return mb_substr(str_replace(base_path().DIRECTORY_SEPARATOR, '', $text), 0, 1000);
     }

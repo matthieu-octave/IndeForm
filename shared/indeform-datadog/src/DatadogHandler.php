@@ -55,12 +55,23 @@ class DatadogHandler extends AbstractProcessingHandler
         $this->buffer = [];
 
         try {
-            Http::withHeaders(['DD-API-KEY' => config('datadog.api_key')])
+            $response = Http::withHeaders(['DD-API-KEY' => config('datadog.api_key')])
                 ->connectTimeout(1)->timeout(2)
                 ->post('https://http-intake.logs.'.config('datadog.site').'/api/v2/logs', $entries);
-        } catch (Throwable) {
-            // Rien à journaliser ici : cela rappellerait ce même gestionnaire.
+
+            // Une clé invalide ne lève pas d'exception : sans cette trace, l'absence d'erreurs passerait inaperçue.
+            if (! $response->successful()) {
+                $this->report("envoi refusé (HTTP {$response->status()})");
+            }
+        } catch (Throwable $e) {
+            $this->report('envoi impossible ('.class_basename($e).')');
         }
+    }
+
+    /** Journal d'erreurs de PHP, et non Log : cela rappellerait ce même gestionnaire. Ni clé, ni contenu. */
+    private function report(string $problem): void
+    {
+        error_log('Datadog : '.$problem);
     }
 
     /** @return array<string, mixed> */
