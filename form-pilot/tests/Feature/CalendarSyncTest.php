@@ -9,6 +9,7 @@ use App\Models\Client;
 use App\Models\Intervention;
 use App\Services\CalendarSyncService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -172,5 +173,104 @@ class CalendarSyncTest extends TestCase
         $this->assertSame('local-remote', $local->refresh()->calendar_event_id);
         $this->assertDatabaseHas('interventions', ['calendar_event_id' => 'external', 'calendar_owned' => false, 'title' => 'Correction locale']);
         Http::assertSentCount(3);
+    }
+
+    public function test_a_cancellation_made_after_a_lost_publication_response_still_withdraws_the_event(): void
+    {
+        $this->signIn();
+        $connection = $this->googleConnection();
+        $item = $this->plannedIntervention('Architecture');
+
+        $remote = null;
+        $deleted = 0;
+        Http::preventStrayRequests();
+        Http::fake(function (Request $request) use (&$remote, &$deleted) {
+            if ($request->method() === 'POST') {
+                $remote = [...$request->data(), 'status' => 'confirmed', 'etag' => '"1"'];
+
+                // L'événement est créé dans l'agenda, mais la réponse se perd.
+                return Http::response([], 503);
+            }
+            if ($request->method() === 'DELETE') {
+                $deleted++;
+                $remote = null;
+
+                return Http::response(null, 204);
+            }
+            if ($remote && str_ends_with($request->url(), '/events/'.$remote['id'])) {
+                return Http::response($remote);
+            }
+
+            return Http::response(['items' => $remote ? [$remote] : []]);
+        });
+
+        $service = app(CalendarSyncService::class);
+        $day = Carbon::parse('2026-11-03');
+        $this->assertSame(1, $service->sync($connection, $day, $day, true)['errors']);
+        $this->delete(route('interventions.destroy', $item))->assertSessionHas('success');
+
+        // L'import seul rattache l'événement et garde l'annulation à transmettre.
+        $service->sync($connection, $day, $day);
+        $this->assertTrue($item->refresh()->calendar_owned);
+        $this->assertSame('to_withdraw', $item->publication_state);
+
+        $this->assertSame(1, $service->sync($connection, $day, $day, true)['deleted']);
+        $this->assertSame(1, $deleted);
+        $this->assertSame('cancelled', $item->refresh()->status);
+        $this->assertNull($item->calendar_dirty_at);
+    }
+
+    public function test_a_network_failure_on_one_intervention_does_not_stop_the_publication_of_the_others(): void
+    {
+        $this->signIn();
+        $connection = $this->googleConnection();
+        $cut = $this->plannedIntervention('Coupure');
+        $next = $this->plannedIntervention('Suivante');
+
+        Http::preventStrayRequests();
+        Http::fake(function (Request $request) {
+            if ($request->method() === 'GET') {
+                return Http::response(['items' => []]);
+            }
+            if (str_contains($request['summary'], 'Coupure')) {
+                throw new ConnectionException('cURL error 28: Operation timed out');
+            }
+
+            return Http::response([...$request->data(), 'status' => 'confirmed', 'etag' => '"1"']);
+        });
+
+        $day = Carbon::parse('2026-11-03');
+        $counts = app(CalendarSyncService::class)->sync($connection, $day, $day, true);
+
+        $this->assertSame(1, $counts['errors']);
+        $this->assertSame(1, $counts['pushed']);
+        $this->assertTrue($next->refresh()->calendar_owned);
+        $this->assertFalse($cut->refresh()->calendar_owned);
+        $this->assertNotNull($cut->calendar_dirty_at);
+
+        $run = CalendarSyncRun::sole();
+        $this->assertSame('partial', $run->status);
+        $this->assertSame($cut->id, collect($run->entries)->firstWhere('outcome', 'errors')['intervention']);
+    }
+
+    private function googleConnection(): CalendarConnection
+    {
+        config(['services.google_calendar.client_id' => 'test-client', 'services.google_calendar.client_secret' => 'test-secret']);
+
+        return CalendarConnection::forUser(auth()->id())->create([
+            'provider' => 'google_calendar', 'calendar_id' => 'primary', 'account_key' => 'google-account',
+            'access_token' => 'test-access', 'refresh_token' => 'test-refresh', 'token_expires_at' => now()->addHour(),
+        ]);
+    }
+
+    private function plannedIntervention(string $title): Intervention
+    {
+        $client = Client::forUser(auth()->id())->firstOrCreate(['name' => 'MEWO'], ['hourly_rate_cents' => 5000]);
+
+        return Intervention::forUser(auth()->id())->create([
+            'client_id' => $client->id, 'title' => $title, 'group_name' => 'EADL',
+            'scheduled_on' => '2026-11-03', 'starts_at' => '09:00', 'ends_at' => '10:00',
+            'duration_minutes' => 60, 'status' => 'confirmed', 'calendar_dirty_at' => now(),
+        ]);
     }
 }
