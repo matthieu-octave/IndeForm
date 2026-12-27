@@ -19,15 +19,18 @@ basculer() {
     BASCULE_APPLI="$appli"
     [ ! -e "$appli/.vendor-ancien" ] || { echo "$appli/.vendor-ancien existe : une mise à jour précédente a été interrompue, à vérifier à la main." >&2; return 1; }
 
-    # Le composer.lock installé est gardé dans vendor/ : un « git pull » fait à la main ne trompe pas ce test.
-    cmp -s "$source/composer.lock" "$appli/vendor/.composer.lock" || dependances=1
+    # Empreinte de ce qui a servi à construire vendor/, gardée dedans : un « git pull » fait à la main ne trompe
+    # pas ce test. composer.json compte aussi : sa section « autoload » peut changer sans composer.lock.
+    local empreinte
+    empreinte=$(cat "$source/composer.json" "$source/composer.lock" | md5sum)
+    [ "$(cat "$appli/vendor/.empreinte" 2>/dev/null)" = "$empreinte" ] || dependances=1
 
     if [ "$dependances" = 1 ]; then
         echo "Préparation des dépendances (l'appli reste en service)"
         rm -rf "$source/vendor"
         [ ! -d "$appli/vendor" ] || cp -a "$appli/vendor" "$source/vendor"
         (cd "$source" && composer install --no-dev --optimize-autoloader --no-interaction --no-scripts)
-        cp "$source/composer.lock" "$source/vendor/.composer.lock"
+        echo "$empreinte" > "$source/vendor/.empreinte"
     fi
 
     trap bascule_echec EXIT

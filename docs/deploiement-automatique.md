@@ -10,7 +10,7 @@ Après la fusion d'une PR dans `main`, le workflow **Déploiement** (`.github/wo
 
 La bascule est commune aux trois applis (`deploy/bascule.sh`) :
 
-1. Si `composer.lock` a changé, les dépendances sont préparées à côté. L'ancienne version continue de répondre.
+1. Si `composer.json` ou `composer.lock` a changé, les dépendances sont préparées à côté. L'ancienne version continue de répondre.
 2. Si les dépendances ou les migrations changent, une page de maintenance (503, rechargée toutes les 10 s) s'affiche quelques secondes. Sinon, il n'y a pas d'interruption.
 3. Code et dépendances basculent ensemble, puis viennent les migrations et les caches.
 4. Si une étape échoue, le code et les dépendances précédents sont remis en service. Les migrations déjà passées ne sont pas annulées.
