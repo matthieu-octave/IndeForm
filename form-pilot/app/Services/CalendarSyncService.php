@@ -8,6 +8,7 @@ use App\Models\CalendarSyncRun;
 use App\Models\Intervention;
 use Closure;
 use DomainException;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Carbon;
@@ -56,7 +57,12 @@ class CalendarSyncService
 
             if ($publish) {
                 foreach ($this->publishable($connection)->scheduledBetween($from, $to)->orderBy('id')->get() as $item) {
-                    $this->publishItem($connection, $client, $item, $counts, $entries);
+                    try {
+                        $this->publishItem($connection, $client, $item, $counts, $entries);
+                    } catch (ConnectionException) {
+                        // Une coupure réseau ne doit pas empêcher la publication des interventions suivantes.
+                        $this->record($counts, $entries, 'errors', $item->calendar_label, $item->scheduled_on->toDateString(), $item->id);
+                    }
                 }
             }
 
@@ -247,7 +253,10 @@ class CalendarSyncService
                     if ($event['has_attendees'] || ! $planning || (clone $pending)->fill($planning)->isDirty()) {
                         return $this->conflict($pending, $event, $event['has_attendees'] ? 'attendees' : ($planning ? 'changed' : 'invalid'));
                     }
-                    $pending->update(['calendar_dirty_at' => null]);
+                    // Une annulation faite avant ce rattachement reste à transmettre à l'agenda.
+                    if ($pending->status !== 'cancelled') {
+                        $pending->update(['calendar_dirty_at' => null]);
+                    }
 
                     return 'unchanged';
                 }
