@@ -41,6 +41,8 @@
 <x-indeform::footer class="no-print" module="studio" :publisher="config('studio.publisher.trade_name')">
     <a href="{{ route('legal.notice') }}">Mentions légales</a>
     <a href="{{ route('legal.privacy') }}">Confidentialité</a>
+    <x-datadog::choix />
 </x-indeform::footer>
+<x-datadog::rum />
 </body>
 </html>

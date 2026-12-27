@@ -64,10 +64,13 @@ deployer_form_pilot() {
     rsync -a --exclude .env --exclude 'database/database.sqlite*' --exclude storage/ --exclude vendor/ \
         "$WORK/src/form-pilot/" "$PILOT_APP/"
 
-    # Paquet partagé (dépôt Composer de type « path » : ../shared/indeform-sso, relatif à l'appli).
-    etape "Form'Pilot : paquet partagé indeform-sso"
+    # Paquets partagés (dépôts Composer de type « path » : ../shared/…, relatifs à l'appli).
+    etape "Form'Pilot : paquets partagés"
     mkdir -p "$(dirname "$PILOT_APP")/shared"
-    rsync -a --delete "$WORK/src/shared/indeform-sso/" "$(dirname "$PILOT_APP")/shared/indeform-sso/"
+    local paquet
+    for paquet in indeform-sso indeform-datadog; do
+        rsync -a --delete "$WORK/src/shared/$paquet/" "$(dirname "$PILOT_APP")/shared/$paquet/"
+    done
 
     cd "$PILOT_APP"
     if [ "$ancien_lock" != "$nouveau_lock" ] || [ ! -d vendor ]; then

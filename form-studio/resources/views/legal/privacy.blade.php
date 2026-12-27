@@ -18,11 +18,14 @@
     <p>Base légale : l’exécution du contrat d’utilisation du service et, pour les journaux de sécurité, l’intérêt légitime de l’éditeur.</p>
 
     <h2>Cookies</h2>
-    <p>Form’Studio n’utilise que des cookies strictement nécessaires à son fonctionnement (session, sécurité des formulaires, « rester connecté »).
-        Aucun cookie publicitaire ni outil de mesure d’audience : aucun consentement n’est donc demandé.</p>
+    <p>Form’Studio n’utilise que des cookies strictement nécessaires à son fonctionnement{{ \Mowd\IndeformDatadog\Datadog::rumEnabled() ? ' sans votre accord' : '' }} (session, sécurité des formulaires, « rester connecté »).
+        @if (\Mowd\IndeformDatadog\Datadog::rumEnabled()) Aucun cookie publicitaire. Un cookie de mesure s’y ajoute seulement si vous l’acceptez (voir « Supervision technique »).
+        @else Aucun cookie publicitaire ni outil de mesure d’audience : aucun consentement n’est donc demandé. @endif</p>
+
+    <x-datadog::confidentialite />
 
     <h2>Destinataires</h2>
-    <p>Vos données ne sont ni vendues ni partagées. Seuls y accèdent l’éditeur, pour la maintenance, et l’hébergeur ({{ $h['name'] }}) en tant que sous-traitant technique.
+    <p>Vos données ne sont ni vendues ni partagées. Seuls y accèdent l’éditeur, pour la maintenance, et l’hébergeur ({{ $h['name'] }}) en tant que sous-traitant technique{{ \Mowd\IndeformDatadog\Datadog::enabled() ? ', Datadog pour la supervision décrite ci-dessus' : '' }}.
         Chaque compte est isolé : un utilisateur ne voit jamais les contenus d’un autre.</p>
 
     <h2>Lieu d’hébergement</h2>
@@ -41,6 +44,6 @@
     <h2>Sécurité</h2>
     <p>Connexion chiffrée (HTTPS), mots de passe hachés, limitation des tentatives de connexion, isolement des données par compte et sauvegardes quotidiennes.</p>
 
-    <p class="muted small">Dernière mise à jour : 28 novembre 2026.</p>
+    <p class="muted small">Dernière mise à jour : 27 décembre 2026.</p>
 </article>
 @endsection

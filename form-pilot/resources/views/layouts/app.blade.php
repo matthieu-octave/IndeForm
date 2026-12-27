@@ -61,6 +61,7 @@
             <div class="app-footer-links">
                 <a href="{{ route('legal.notice') }}">Mentions légales</a>
                 <a href="{{ route('legal.privacy') }}">Confidentialité</a>
+                <x-datadog::choix />
             </div>
         </div>
     </footer>
@@ -80,5 +81,6 @@
         })();
     </script>
     @stack('scripts')
+    <x-datadog::rum />
 </body>
 </html>

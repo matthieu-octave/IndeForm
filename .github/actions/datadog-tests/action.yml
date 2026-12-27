@@ -1,0 +1,36 @@
+name: Résultats de tests vers Datadog
+description: Envoie un rapport JUnit à Datadog Test Optimization (site européen). Sans clé, ne fait rien.
+
+inputs:
+  service:
+    description: Nom du service dans Datadog
+    required: true
+  rapport:
+    description: Chemin du rapport JUnit depuis la racine du dépôt
+    required: true
+  base:
+    description: Base de données utilisée par les tests
+    required: true
+  cle:
+    description: Clé d'API Datadog (absente sur les PR de Dependabot et des forks)
+    required: false
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        DD_API_KEY: ${{ inputs.cle }}
+        DD_SITE: datadoghq.eu
+        DD_ENV: ci
+        SERVICE: ${{ inputs.service }}
+        RAPPORT: ${{ inputs.rapport }}
+        BASE: ${{ inputs.base }}
+      # Une panne de Datadog ne doit pas faire échouer les tests : avertissement seulement.
+      run: |
+        if [ -z "$DD_API_KEY" ]; then echo "Secret DD_API_KEY absent : envoi ignoré."; exit 0; fi
+        if [ ! -f "$RAPPORT" ]; then echo "Pas de rapport de tests à envoyer."; exit 0; fi
+        # Les deux-points séparent clé et valeur dans une étiquette Datadog.
+        timeout 180 npx --yes @datadog/datadog-ci@6.0.0 junit upload --service "$SERVICE" \
+          --tags "runtime.name:php" --tags "test.configuration.base:${BASE//:/-}" "$RAPPORT" \
+          || echo "::warning::Résultats de tests non envoyés à Datadog"

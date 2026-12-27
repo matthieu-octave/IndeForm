@@ -2,10 +2,10 @@ name: Form'Pilot – tests
 
 on:
   pull_request:
-    paths: ['form-pilot/**', 'shared/indeform-sso/**', '.github/workflows/form-pilot-tests.yml']
+    paths: ['form-pilot/**', 'shared/indeform-sso/**', 'shared/indeform-datadog/**', '.github/workflows/form-pilot-tests.yml']
   push:
     branches: [main]
-    paths: ['form-pilot/**', 'shared/indeform-sso/**', '.github/workflows/form-pilot-tests.yml']
+    paths: ['form-pilot/**', 'shared/indeform-sso/**', 'shared/indeform-datadog/**', '.github/workflows/form-pilot-tests.yml']
 
 jobs:
   tests:
@@ -33,7 +33,15 @@ jobs:
       - name: Style (Pint)
         run: vendor/bin/pint --test
       - name: Tests
-        run: php artisan test
+        run: php artisan test --log-junit junit.xml
+      - name: Résultats vers Datadog
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/datadog-tests
+        with:
+          service: indeform-form-pilot
+          rapport: form-pilot/junit.xml
+          base: sqlite
+          cle: ${{ secrets.DD_API_KEY }}
 
   # Même suite sur MySQL et MariaDB (bases de PlanetHoster), pour préparer et garantir la bascule depuis SQLite.
   # Job distinct : le check obligatoire « tests » de la règle de main reste inchangé.
@@ -87,4 +95,12 @@ jobs:
       - name: Configuration
         run: cp .env.example .env && php artisan key:generate
       - name: Tests sur ${{ matrix.base }}
-        run: php artisan test
+        run: php artisan test --log-junit junit.xml
+      - name: Résultats vers Datadog
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/datadog-tests
+        with:
+          service: indeform-form-pilot
+          rapport: form-pilot/junit.xml
+          base: ${{ matrix.base }}
+          cle: ${{ secrets.DD_API_KEY }}

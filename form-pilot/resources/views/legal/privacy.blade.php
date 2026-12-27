@@ -41,11 +41,14 @@
         Elles ne servent pas à entraîner des modèles d’intelligence artificielle.</p>
 
     <h2>Cookies</h2>
-    <p>Form’Pilot n’utilise que des cookies strictement nécessaires à son fonctionnement (session et sécurité des formulaires).
-        Aucun cookie publicitaire ni outil de mesure d’audience : aucun consentement n’est donc demandé.</p>
+    <p>Form’Pilot n’utilise que des cookies strictement nécessaires à son fonctionnement{{ \Mowd\IndeformDatadog\Datadog::rumEnabled() ? ' sans votre accord' : '' }} (session et sécurité des formulaires).
+        @if (\Mowd\IndeformDatadog\Datadog::rumEnabled()) Aucun cookie publicitaire. Un cookie de mesure s’y ajoute seulement si vous l’acceptez (voir « Supervision technique »).
+        @else Aucun cookie publicitaire ni outil de mesure d’audience : aucun consentement n’est donc demandé. @endif</p>
+
+    <x-datadog::confidentialite />
 
     <h2>Destinataires</h2>
-    <p>Vos données ne sont ni vendues ni partagées. Seuls y accèdent l’éditeur, pour la maintenance, et l’hébergeur ({{ $h['name'] }}) en tant que sous-traitant technique.
+    <p>Vos données ne sont ni vendues ni partagées. Seuls y accèdent l’éditeur, pour la maintenance, et l’hébergeur ({{ $h['name'] }}) en tant que sous-traitant technique{{ \Mowd\IndeformDatadog\Datadog::enabled() ? ', Datadog pour la supervision décrite ci-dessus' : '' }}.
         Le trafic transite par Cloudflare (protection et accélération du site). Chaque compte est isolé : un utilisateur ne voit jamais les données d’un autre.
         Quand vous l’exportez, le fichier CSV de facturation est téléchargé sur votre poste ; c’est vous qui le transmettez à votre outil de facturation.</p>
 
@@ -65,6 +68,6 @@
     <h2>Sécurité</h2>
     <p>Connexion chiffrée (HTTPS), mots de passe hachés, jetons d’agenda chiffrés, limitation des tentatives de connexion, isolement des données par compte et sauvegarde quotidienne de la base.</p>
 
-    <p class="muted">Dernière mise à jour : 29 novembre 2026. Voir aussi les <a href="{{ route('legal.notice') }}">mentions légales</a>.</p>
+    <p class="muted">Dernière mise à jour : 27 décembre 2026. Voir aussi les <a href="{{ route('legal.notice') }}">mentions légales</a>.</p>
 </article>
 @endsection

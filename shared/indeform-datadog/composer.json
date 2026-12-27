@@ -1,0 +1,27 @@
+{
+    "name": "mowd/indeform-datadog",
+    "description": "Supervision Datadog de la suite Indé’Form : erreurs serveur sans agent et mesure navigateur soumise au consentement.",
+    "type": "library",
+    "license": "proprietary",
+    "version": "1.0.0",
+    "require": {
+        "php": "^8.2",
+        "illuminate/database": "^12.0",
+        "illuminate/http": "^12.0",
+        "illuminate/support": "^12.0",
+        "illuminate/view": "^12.0",
+        "monolog/monolog": "^3.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Mowd\\IndeformDatadog\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Mowd\\IndeformDatadog\\DatadogServiceProvider"
+            ]
+        }
+    }
+}
