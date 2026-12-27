@@ -10,6 +10,7 @@ on:
       - 'compte/**'
       - 'form-studio/**'
       - 'shared/indeform-sso/**'
+      - 'shared/indeform-datadog/**'
   workflow_dispatch:
     inputs:
       appli:
@@ -43,10 +44,14 @@ jobs:
             form-pilot:
               - 'form-pilot/**'
               - 'shared/indeform-sso/**'
-            compte: 'compte/**'
+              - 'shared/indeform-datadog/**'
+            compte:
+              - 'compte/**'
+              - 'shared/indeform-datadog/**'
             form-studio:
               - 'form-studio/**'
               - 'shared/indeform-sso/**'
+              - 'shared/indeform-datadog/**'
       - id: liste
         env:
           CHOIX: ${{ inputs.appli }}

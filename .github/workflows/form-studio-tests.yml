@@ -33,4 +33,12 @@ jobs:
       - name: Style (Pint)
         run: vendor/bin/pint --test
       - name: Tests
-        run: php artisan test
+        run: php artisan test --log-junit junit.xml
+      - name: Résultats vers Datadog
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/datadog-tests
+        with:
+          service: indeform-form-studio
+          rapport: form-studio/junit.xml
+          base: sqlite
+          cle: ${{ secrets.DD_API_KEY }}

@@ -13,12 +13,17 @@
         {
             "type": "path",
             "url": "../shared/indeform-sso"
+        },
+        {
+            "type": "path",
+            "url": "../shared/indeform-datadog"
         }
     ],
     "require": {
         "php": "^8.2",
         "laravel/framework": "^12.0",
         "laravel/tinker": "^3.2.0",
+        "mowd/indeform-datadog": "^1.0",
         "mowd/indeform-sso": "^1.0",
         "mowd/indeform-ui": "^1.0"
     },

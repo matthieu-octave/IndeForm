@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b5097b6ff2a2e21b6e53491dbaf890dd",
+    "content-hash": "a1c8f76cf4480548378b1834b769b217",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -4086,6 +4086,43 @@
                 }
             ],
             "time": "2026-11-16T10:43:05+00:00"
+        },
+        {
+            "name": "mowd/indeform-datadog",
+            "version": "1.0.0",
+            "dist": {
+                "type": "path",
+                "url": "../shared/indeform-datadog",
+                "reference": "5a51a5b8dc7e28a6718a4ab4e8adce5b597bc3e5"
+            },
+            "require": {
+                "illuminate/database": "^12.0",
+                "illuminate/http": "^12.0",
+                "illuminate/support": "^12.0",
+                "illuminate/view": "^12.0",
+                "monolog/monolog": "^3.0",
+                "php": "^8.2"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Mowd\\IndeformDatadog\\DatadogServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Mowd\\IndeformDatadog\\": "src/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "Supervision Datadog de la suite Indé’Form : erreurs serveur sans agent et mesure navigateur soumise au consentement.",
+            "transport-options": {
+                "relative": true
+            }
         },
         {
             "name": "mowd/indeform-ui",
@@ -11855,5 +11892,5 @@
         "php": "^8.2"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.6.0"
 }
